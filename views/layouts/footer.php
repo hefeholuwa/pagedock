@@ -26,6 +26,7 @@
                     <a href="<?= url() ?>" class="footer-link">Launch a Website</a>
                     <a href="<?= url('templates') ?>" class="footer-link">Ready-Made Templates</a>
                     <a href="<?= url('tools') ?>" class="footer-link">Free Web Tools</a>
+                    <a href="<?= url('wordpress-to-html') ?>" class="footer-link">WordPress to HTML</a>
                     <a href="<?= url('dashboard') ?>" class="footer-link">My Dashboard</a>
                     <a href="<?= url('docs') ?>" class="footer-link">Help &amp; Guides</a>
                 </div>

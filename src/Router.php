@@ -293,7 +293,36 @@ class Router {
             return;
         }
 
-        // 2a-2g. Media Library API: GET/POST /api/media, POST /api/media/{id}/delete
+        // 2a-2h. Cross-Device Clipboard API: GET/POST /api/clipboard, POST /api/clipboard/{id}/delete
+        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'clipboard') {
+            if (!self::requireAuthJson()) return;
+            $uid = Auth::id();
+            $db = Database::getConnection();
+            if (isset($parts[2]) && ($parts[3] ?? '') === 'delete' && $method === 'POST') {
+                $stmt = $db->prepare("DELETE FROM clipboard_items WHERE id = ? AND user_id = ?");
+                json_response(['success' => $stmt->execute([(int)$parts[2], $uid])]);
+                return;
+            }
+            if ($method === 'GET') {
+                $stmt = $db->prepare("SELECT * FROM clipboard_items WHERE user_id = ? ORDER BY created_at DESC LIMIT 100");
+                $stmt->execute([$uid]);
+                json_response(['success' => true, 'items' => $stmt->fetchAll()]);
+                return;
+            }
+            if ($method === 'POST') {
+                $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                $content = trim((string)($payload['content'] ?? ''));
+                if ($content === '') {
+                    json_response(['success' => false, 'error' => 'Clipboard content cannot be empty.'], 400);
+                    return;
+                }
+                $title = trim((string)($payload['title'] ?? 'Untitled Snippet')) ?: 'Untitled Snippet';
+                $stmt = $db->prepare("INSERT INTO clipboard_items (user_id, title, content) VALUES (?, ?, ?)");
+                $stmt->execute([$uid, $title, $content]);
+                json_response(['success' => true, 'id' => (int)$db->lastInsertId()]);
+                return;
+            }
+        }
         if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'media') {
             if (!Auth::check()) {
                 json_response(['success' => false, 'error' => 'Unauthorized'], 401);
@@ -1379,6 +1408,14 @@ class Router {
             return;
         }
 
+        // 6f. WordPress to HTML Static Migration: GET /wordpress-to-html
+        if ($path === 'wordpress-to-html') {
+            render_view('wordpress_import', [
+                'title' => 'WordPress to Static HTML — PageDock'
+            ]);
+            return;
+        }
+
         // 7. Studio & Responsive Canvas: /editor/{slug}
         if (!empty($parts) && ($parts[0] === 'editor' || $parts[0] === 'studio')) {
             $slug = $parts[1] ?? '';
@@ -1607,6 +1644,22 @@ class Router {
             render_view('media', [
                 'media' => $media,
                 'title' => 'Media Library — PageDock'
+            ]);
+            return;
+        }
+
+        // 8b-7. Dashboard Cross-Device Clipboard: /dashboard/clipboard
+        if ($path === 'dashboard/clipboard') {
+            if (!Auth::check()) {
+                redirect('login?redirect=dashboard/clipboard');
+                return;
+            }
+            $db = Database::getConnection();
+            $stmt = $db->prepare("SELECT * FROM clipboard_items WHERE user_id = ? ORDER BY created_at DESC LIMIT 100");
+            $stmt->execute([Auth::id()]);
+            render_view('clipboard', [
+                'items' => $stmt->fetchAll(),
+                'title' => 'My Clipboard — PageDock'
             ]);
             return;
         }
@@ -2685,16 +2738,19 @@ class Router {
                 </script>';
             }
 
-            // Floating PageDock badge
-            $badge = '
-            <!-- PageDock Badge -->
-            <div id="pagedock-badge" style="position:fixed;bottom:max(12px,env(safe-area-inset-bottom,12px));right:max(12px,env(safe-area-inset-right,12px));z-index:999999;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;font-size:11px;box-shadow:0 4px 14px rgba(0,0,0,0.3);touch-action:manipulation;">
-                <a href="' . url() . '" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(20,20,22,0.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#ededed;padding:5px 9px;border-radius:6px;border:1px solid #2a2a2e;text-decoration:none;font-weight:500;">
-                    <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#C7F547;"></span>
-                    <span>Hosted on <strong>PageDock</strong></span>
-                </a>
-            </div>
-            ';
+            // Floating PageDock badge (unless hidden by owner)
+            $badge = '';
+            if (empty($site['hide_badge'])) {
+                $badge = '
+                <!-- PageDock Badge -->
+                <div id="pagedock-badge" style="position:fixed;bottom:max(12px,env(safe-area-inset-bottom,12px));right:max(12px,env(safe-area-inset-right,12px));z-index:999999;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;font-size:11px;box-shadow:0 4px 14px rgba(0,0,0,0.3);touch-action:manipulation;">
+                    <a href="' . url() . '" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(20,20,22,0.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#ededed;padding:5px 9px;border-radius:6px;border:1px solid #2a2a2e;text-decoration:none;font-weight:500;">
+                        <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#C7F547;"></span>
+                        <span>Hosted on <strong>PageDock</strong></span>
+                    </a>
+                </div>
+                ';
+            }
 
             // Privacy-Preserving Cookieless Analytics Edge Beacon (HTMLHost Master Spec Section 8)
             $analyticsBeacon = '

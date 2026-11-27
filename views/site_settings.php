@@ -55,6 +55,10 @@
                     <input type="checkbox" name="cookie_consent" value="1" <?= !empty($site['cookie_consent']) ? 'checked' : '' ?>>
                     <span>Show Cookie Consent Banner (holds <code>data-pd-consent</code> scripts)</span>
                 </label>
+                <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                    <input type="checkbox" name="hide_badge" value="1" <?= !empty($site['hide_badge']) ? 'checked' : '' ?>>
+                    <span>Hide &ldquo;Hosted on PageDock&rdquo; badge on live site</span>
+                </label>
             </div>
         </div>
 
@@ -174,7 +178,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 seo_og_image: fd.get('seo_og_image') || '',
                 seo_favicon: fd.get('seo_favicon') || '',
                 seo_noindex: form.querySelector('[name="seo_noindex"]')?.checked ? 1 : 0,
-                cookie_consent: form.querySelector('[name="cookie_consent"]')?.checked ? 1 : 0
+                cookie_consent: form.querySelector('[name="cookie_consent"]')?.checked ? 1 : 0,
+                hide_badge: form.querySelector('[name="hide_badge"]')?.checked ? 1 : 0
             };
             var ttlVal = fd.get('ttl');
             if (ttlVal) payload.ttl = ttlVal;

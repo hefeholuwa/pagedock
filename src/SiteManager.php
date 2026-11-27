@@ -1113,7 +1113,7 @@ class SiteManager {
      */
     public static function updateSiteSettings(int $siteId, array $data): bool {
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT passcode_hash, seo_title, seo_description, seo_og_image, seo_favicon, seo_noindex, cookie_consent, expires_at FROM sites WHERE id = ?");
+        $stmt = $db->prepare("SELECT passcode_hash, seo_title, seo_description, seo_og_image, seo_favicon, seo_noindex, cookie_consent, hide_badge, expires_at FROM sites WHERE id = ?");
         $stmt->execute([$siteId]);
         $existing = $stmt->fetch();
         if (!$existing) {
@@ -1133,6 +1133,7 @@ class SiteManager {
         $seoFav = array_key_exists('seo_favicon', $data) ? trim((string)$data['seo_favicon']) : ($existing['seo_favicon'] ?? '');
         $seoNoindex = isset($data['seo_noindex']) ? ((int)!empty($data['seo_noindex']) && $data['seo_noindex'] !== '0' ? 1 : 0) : (int)($existing['seo_noindex'] ?? 0);
         $cookieConsent = isset($data['cookie_consent']) ? ((int)!empty($data['cookie_consent']) && $data['cookie_consent'] !== '0' ? 1 : 0) : (int)($existing['cookie_consent'] ?? 0);
+        $hideBadge = isset($data['hide_badge']) ? ((int)!empty($data['hide_badge']) && $data['hide_badge'] !== '0' ? 1 : 0) : (int)($existing['hide_badge'] ?? 0);
 
         $expiresAt = $existing['expires_at'] ?? null;
         if (array_key_exists('ttl', $data)) {
@@ -1145,7 +1146,7 @@ class SiteManager {
             }
         }
 
-        $upd = $db->prepare("UPDATE sites SET passcode_hash = ?, seo_title = ?, seo_description = ?, seo_og_image = ?, seo_favicon = ?, seo_noindex = ?, cookie_consent = ?, expires_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?");
+        $upd = $db->prepare("UPDATE sites SET passcode_hash = ?, seo_title = ?, seo_description = ?, seo_og_image = ?, seo_favicon = ?, seo_noindex = ?, cookie_consent = ?, hide_badge = ?, expires_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?");
         return $upd->execute([
             $passcodeHash,
             $seoTitle !== '' ? $seoTitle : null,
@@ -1154,6 +1155,7 @@ class SiteManager {
             $seoFav !== '' ? $seoFav : null,
             $seoNoindex,
             $cookieConsent,
+            $hideBadge,
             $expiresAt,
             $siteId
         ]);

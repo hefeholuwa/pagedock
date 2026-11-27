@@ -38,6 +38,7 @@
                     <a href="<?= url('dashboard') ?>" class="nav-item">Dashboard</a>
                     <a href="<?= url('dashboard/inbox') ?>" class="nav-item desktop-only">Inbox</a>
                     <a href="<?= url('dashboard/media') ?>" class="nav-item desktop-only">Media</a>
+                    <a href="<?= url('dashboard/clipboard') ?>" class="nav-item desktop-only">Clipboard</a>
                     <span class="nav-user-pill" style="font-size:12px; color:var(--fg-muted); display:flex; align-items:center; gap:6px;">
                         <span style="width:22px; height:22px; border-radius:50%; background:var(--accent); color:#ffffff; font-weight:800; display:inline-flex; align-items:center; justify-content:center; font-size:11px;">
                             <?= strtoupper(substr(($currentUser['name'] ?? '') ?: ($currentUser['email'] ?? 'U'), 0, 1)) ?>

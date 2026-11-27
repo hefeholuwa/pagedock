@@ -13,6 +13,7 @@
         <button type="button" class="inbox-tab active" data-tool="tool-seo">SEO Analyzer</button>
         <button type="button" class="inbox-tab" data-tool="tool-md">Markdown &rarr; HTML</button>
         <button type="button" class="inbox-tab" data-tool="tool-minify">HTML Minifier</button>
+        <button type="button" class="inbox-tab" data-tool="tool-clean">HTML Optimizer (HTTPS / Clean)</button>
         <button type="button" class="inbox-tab" data-tool="tool-og">OG &amp; Favicon Generator</button>
         <button type="button" class="inbox-tab" data-tool="tool-grad">CSS Gradient</button>
     </div>
@@ -45,6 +46,14 @@
             <span id="min-stats" style="font-size:12px; color:var(--fg-muted);"></span>
         </div>
         <textarea id="min-out" rows="6" readonly placeholder="Minified output..." style="width:100%; box-sizing:border-box; padding:10px; border:1px solid var(--border); border-radius:10px; font-family:var(--font-mono); font-size:12px; margin-top:10px; background:var(--bg-2);"></textarea>
+    </div>
+
+    <!-- 3b. HTML Optimizer (HTTPS Upgrader + Strip Empty Tags) -->
+    <div id="tool-clean" class="submission-card tool-panel hidden" style="padding:22px;">
+        <h3 style="margin:0 0 6px;">HTML Optimizer (HTTPS Upgrade &amp; Clean Empty Tags)</h3>
+        <textarea id="opt-in" rows="6" placeholder="Paste HTML with http:// links or empty tags..." style="width:100%; box-sizing:border-box; padding:10px; border:1px solid var(--border); border-radius:10px; font-family:var(--font-mono); font-size:12px; margin-bottom:10px;"></textarea>
+        <button type="button" id="run-opt-btn" class="btn-primary btn-sm" style="align-self:flex-start;">Optimize HTML</button>
+        <textarea id="opt-out" rows="6" readonly placeholder="Optimized output..." style="width:100%; box-sizing:border-box; padding:10px; border:1px solid var(--border); border-radius:10px; font-family:var(--font-mono); font-size:12px; margin-top:10px; background:var(--bg-2);"></textarea>
     </div>
 
     <!-- 4. OG & Favicon Generator -->
@@ -123,6 +132,14 @@ document.addEventListener('DOMContentLoaded', function() {
         var min = raw.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/>\s+</g, '><').trim();
         document.getElementById('min-out').value = min;
         document.getElementById('min-stats').textContent = raw.length + ' B -> ' + min.length + ' B';
+    };
+
+    document.getElementById('run-opt-btn').onclick = function() {
+        var raw = document.getElementById('opt-in').value;
+        var out = raw
+            .replace(/\b(href|src)=["']http:\/\/([^"']+)["']/gi, '$1="https://$2"')
+            .replace(/<(p|div|span|b|i|strong|em)\b[^>]*>\s*<\/\1>/gi, '');
+        document.getElementById('opt-out').value = out;
     };
 
     function updateOg() {
