@@ -36,16 +36,13 @@
                         <a href="<?= url('admin') ?>" class="nav-item nav-admin-badge" style="background:rgba(4,120,87,0.12); color:var(--accent); font-weight:700; padding:4px 10px; border-radius:6px; border:1px solid rgba(4,120,87,0.25);">Admin</a>
                     <?php endif; ?>
                     <a href="<?= url('dashboard') ?>" class="nav-item">Dashboard</a>
-                    <a href="<?= url('dashboard/inbox') ?>" class="nav-item desktop-only">Inbox</a>
-                    <a href="<?= url('dashboard/media') ?>" class="nav-item desktop-only">Media</a>
-                    <a href="<?= url('dashboard/clipboard') ?>" class="nav-item desktop-only">Clipboard</a>
-                    <span class="nav-user-pill" style="font-size:12px; color:var(--fg-muted); display:flex; align-items:center; gap:6px;">
-                        <span style="width:22px; height:22px; border-radius:50%; background:var(--accent); color:#ffffff; font-weight:800; display:inline-flex; align-items:center; justify-content:center; font-size:11px;">
+                    <span class="nav-user-pill" style="font-size:12px; color:var(--fg-muted); display:flex; align-items:center; gap:6px; white-space:nowrap;">
+                        <span style="width:22px; height:22px; border-radius:50%; background:var(--accent); color:#ffffff; font-weight:800; display:inline-flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0;">
                             <?= strtoupper(substr(($currentUser['name'] ?? '') ?: ($currentUser['email'] ?? 'U'), 0, 1)) ?>
                         </span>
-                        <span class="desktop-only"><?= htmlspecialchars(($currentUser['name'] ?? '') ?: explode('@', $currentUser['email'] ?? '')[0]) ?></span>
+                        <span class="desktop-only" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><?= htmlspecialchars(($currentUser['name'] ?? '') ?: explode('@', $currentUser['email'] ?? '')[0]) ?></span>
                     </span>
-                    <a href="<?= url('logout') ?>" class="btn-sm btn-ghost">Log Out</a>
+                    <a href="<?= url('logout') ?>" class="btn-sm btn-ghost" style="white-space:nowrap; flex-shrink:0;">Log Out</a>
                 <?php else: ?>
                     <a href="<?= url('login') ?>" class="btn-sm btn-ghost">Sign In</a>
                     <a href="<?= url('register') ?>" class="btn-sm btn-accent">Get Started</a>
@@ -75,6 +72,9 @@
                     <a href="<?= url('admin') ?>" class="mobile-nav-link" style="color:var(--accent); font-weight:700;">Admin Console</a>
                 <?php endif; ?>
                 <a href="<?= url('dashboard') ?>" class="mobile-nav-link">Dashboard</a>
+                <a href="<?= url('dashboard/inbox') ?>" class="mobile-nav-link">Global Inbox</a>
+                <a href="<?= url('dashboard/media') ?>" class="mobile-nav-link">Media Library</a>
+                <a href="<?= url('dashboard/clipboard') ?>" class="mobile-nav-link">My Clipboard</a>
                 <a href="<?= url('logout') ?>" class="mobile-nav-link text-danger">Log Out</a>
             <?php else: ?>
                 <a href="<?= url('login') ?>" class="mobile-nav-link">Sign In</a>

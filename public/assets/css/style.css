@@ -106,6 +106,7 @@ a {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 20px;
 }
 
 .logo {
@@ -115,6 +116,8 @@ a {
     font-weight: 700;
     font-size: 18px;
     letter-spacing: -0.02em;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .logo-box {
@@ -143,6 +146,7 @@ a {
     font-size: 14px;
     color: var(--fg-muted);
     transition: color 0.15s ease;
+    white-space: nowrap;
 }
 
 .nav-item:hover {
