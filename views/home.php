@@ -44,6 +44,10 @@
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                     <span>Import URL</span>
                 </button>
+                <button type="button" class="tab-btn" data-tab="generate-tab">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9z"/></svg>
+                    <span>AI Prompt</span>
+                </button>
                 <button type="button" class="tab-btn" data-tab="cli-tab">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
                     <span>Developers</span>
@@ -158,6 +162,75 @@
                                 m.style.color = '#dc2626';
                                 m.textContent = 'Network error.';
                             });
+                        });
+                    }
+                });
+                </script>
+            </div>
+
+            <!-- Tab 2c: Generate Site AI Prompt Builder -->
+            <div id="generate-tab" class="tab-content">
+                <div class="dropzone" style="text-align:left;">
+                    <div class="pdh-field-row" style="grid-template-columns: 1fr;">
+                        <label class="pdh-field">
+                            <span class="pdh-label">Describe the website you want your AI to build</span>
+                            <textarea id="ai-prompt-idea" rows="3" placeholder="e.g. A modern Lagos skincare store with 3 products, customer reviews, and a contact form" class="input-text" style="resize:vertical;"></textarea>
+                        </label>
+                    </div>
+                    <div class="pdh-field-row">
+                        <label class="pdh-field">
+                            <span class="pdh-label">Site Type</span>
+                            <select id="ai-prompt-type" class="input-text">
+                                <option value="business">Business / Landing Page</option>
+                                <option value="ecommerce">E-commerce Storefront</option>
+                                <option value="portfolio">Portfolio / Showcase</option>
+                                <option value="booking">Booking / Waitlist App</option>
+                            </select>
+                        </label>
+                        <label class="pdh-field">
+                            <span class="pdh-label">AI Assistant</span>
+                            <select id="ai-prompt-service" class="input-text">
+                                <option value="https://chatgpt.com/?q=">ChatGPT</option>
+                                <option value="https://claude.ai/new?q=">Claude</option>
+                                <option value="https://gemini.google.com/app">Gemini</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="pdh-btn-row" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
+                        <button type="button" id="copy-ai-prompt-btn" class="btn-primary pdh-btn-lg" style="flex:1;">Copy Tailored Prompt</button>
+                        <button type="button" id="open-ai-service-btn" class="btn-secondary pdh-btn-lg">Open in AI &rarr;</button>
+                    </div>
+                    <p id="ai-prompt-status" style="margin:10px 0 0; font-size:13px; color:var(--fg-muted);">Generates a single-file HTML prompt pre-wired for PageDock forms, cart checkout, and data storage.</p>
+                </div>
+                <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    function buildPrompt() {
+                        var idea = (document.getElementById('ai-prompt-idea').value || '').trim() || 'A clean, high-converting business website';
+                        var kind = document.getElementById('ai-prompt-type').value;
+                        var extra = 'Wire any contact/lead form with <form action="/__pd/form" method="POST">.';
+                        if (kind === 'ecommerce') extra += ' Wire product buy buttons with data-pd-buy data-pd-name="Product" data-pd-price="15000" data-pd-sku="SKU-1".';
+                        if (kind === 'booking') extra += ' Persist bookings with fetch("/__pd/data/bookings", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(...) }).';
+                        return 'Build a complete, responsive, single-file HTML5 website (with embedded CSS and vanilla JS, no external build tools) for: ' + idea + '. ' + extra + ' Output only the full HTML document ready to paste into PageDock.';
+                    }
+                    var copyBtn = document.getElementById('copy-ai-prompt-btn');
+                    var openBtn = document.getElementById('open-ai-service-btn');
+                    var statusEl = document.getElementById('ai-prompt-status');
+                    if (copyBtn) {
+                        copyBtn.addEventListener('click', function() {
+                            var p = buildPrompt();
+                            navigator.clipboard.writeText(p).then(function() {
+                                statusEl.style.color = 'var(--accent)';
+                                statusEl.textContent = 'Prompt copied! Paste it into your AI, then paste the HTML result in the Paste tab.';
+                            });
+                        });
+                    }
+                    if (openBtn) {
+                        openBtn.addEventListener('click', function() {
+                            var p = buildPrompt();
+                            var base = document.getElementById('ai-prompt-service').value;
+                            var target = base.indexOf('?q=') !== -1 ? base + encodeURIComponent(p) : base;
+                            navigator.clipboard.writeText(p).catch(function(){});
+                            window.open(target, '_blank', 'noopener');
                         });
                     }
                 });

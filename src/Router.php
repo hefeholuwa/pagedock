@@ -1371,6 +1371,14 @@ class Router {
             return;
         }
 
+        // 6e. Free Web Tools Hub: GET /tools
+        if ($path === 'tools') {
+            render_view('tools', [
+                'title' => 'Free Web & HTML Tools — PageDock'
+            ]);
+            return;
+        }
+
         // 7. Studio & Responsive Canvas: /editor/{slug}
         if (!empty($parts) && ($parts[0] === 'editor' || $parts[0] === 'studio')) {
             $slug = $parts[1] ?? '';
