@@ -168,6 +168,9 @@
                 <label style="display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--fg-muted);">Paystack Secret Key (for webhook verification)
                     <input type="password" name="paystack_secret_key" value="<?= htmlspecialchars($settings['paystack_secret_key'] ?? '') ?>" placeholder="sk_live_..." style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
                 </label>
+                <label style="display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--fg-muted);">Order &amp; Lead Webhook URL (optional &mdash; Slack, Discord, Zapier, n8n)
+                    <input type="url" name="notify_webhook_url" value="<?= htmlspecialchars($settings['notify_webhook_url'] ?? '') ?>" placeholder="https://hooks.slack.com/services/..." style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                </label>
                 <button type="submit" class="btn-primary btn-sm" style="justify-self:start;">Save Store Settings</button>
             </form>
         </div>

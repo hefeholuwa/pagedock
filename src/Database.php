@@ -72,6 +72,12 @@ class Database {
             is_suspended INTEGER DEFAULT 0,
             webhook_url TEXT DEFAULT NULL,
             webhook_format TEXT DEFAULT 'generic',
+            passcode_hash TEXT DEFAULT NULL,
+            seo_title TEXT DEFAULT NULL,
+            seo_description TEXT DEFAULT NULL,
+            seo_og_image TEXT DEFAULT NULL,
+            seo_favicon TEXT DEFAULT NULL,
+            seo_noindex INTEGER DEFAULT 0,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
@@ -176,6 +182,7 @@ class Database {
             paystack_secret_key TEXT DEFAULT '',
             stripe_publishable_key TEXT DEFAULT '',
             stripe_secret_key TEXT DEFAULT '',
+            notify_webhook_url TEXT DEFAULT '',
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
         );
@@ -215,6 +222,31 @@ class Database {
         );
         CREATE INDEX IF NOT EXISTS idx_orders_site ON orders(site_id, created_at);
         CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
+
+        CREATE TABLE IF NOT EXISTS site_domains (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            domain TEXT UNIQUE NOT NULL,
+            verification_token TEXT NOT NULL,
+            status TEXT DEFAULT 'pending',
+            verified_at DATETIME DEFAULT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_site_domains_site ON site_domains(site_id);
+        CREATE INDEX IF NOT EXISTS idx_site_domains_domain ON site_domains(domain);
+
+        CREATE TABLE IF NOT EXISTS site_data_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            collection TEXT NOT NULL,
+            data_json TEXT NOT NULL,
+            ip_address TEXT DEFAULT '',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_site_data_lookup ON site_data_records(site_id, collection, created_at);
         ";
 
         self::$instance->exec($sql);
@@ -235,6 +267,26 @@ class Database {
         }
         if (!in_array('user_agent', $cols)) {
             self::$instance->exec("ALTER TABLE form_submissions ADD COLUMN user_agent TEXT DEFAULT NULL");
+        }
+
+        $storeCols = self::$instance->query("PRAGMA table_info(store_settings)")->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!empty($storeCols) && !in_array('notify_webhook_url', $storeCols)) {
+            self::$instance->exec("ALTER TABLE store_settings ADD COLUMN notify_webhook_url TEXT DEFAULT ''");
+        }
+
+        $siteCols = self::$instance->query("PRAGMA table_info(sites)")->fetchAll(PDO::FETCH_COLUMN, 1);
+        $siteMigrations = [
+            'passcode_hash' => 'TEXT DEFAULT NULL',
+            'seo_title' => 'TEXT DEFAULT NULL',
+            'seo_description' => 'TEXT DEFAULT NULL',
+            'seo_og_image' => 'TEXT DEFAULT NULL',
+            'seo_favicon' => 'TEXT DEFAULT NULL',
+            'seo_noindex' => 'INTEGER DEFAULT 0',
+        ];
+        foreach ($siteMigrations as $col => $def) {
+            if (!in_array($col, $siteCols)) {
+                self::$instance->exec("ALTER TABLE sites ADD COLUMN {$col} {$def}");
+            }
         }
 
         // Ensure analytics_events table exists
@@ -474,6 +526,7 @@ class Database {
             paystack_secret_key VARCHAR(255) DEFAULT '',
             stripe_publishable_key VARCHAR(255) DEFAULT '',
             stripe_secret_key VARCHAR(255) DEFAULT '',
+            notify_webhook_url VARCHAR(512) DEFAULT '',
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -510,6 +563,30 @@ class Database {
             ip_address VARCHAR(45),
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             INDEX idx_orders_site (site_id, created_at),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+        CREATE TABLE IF NOT EXISTS site_domains (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            site_id INT NOT NULL,
+            domain VARCHAR(255) UNIQUE NOT NULL,
+            verification_token VARCHAR(128) NOT NULL,
+            status VARCHAR(32) DEFAULT 'pending',
+            verified_at DATETIME DEFAULT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_site_domains_site (site_id),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+        CREATE TABLE IF NOT EXISTS site_data_records (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            site_id INT NOT NULL,
+            collection VARCHAR(64) NOT NULL,
+            data_json MEDIUMTEXT NOT NULL,
+            ip_address VARCHAR(45) DEFAULT '',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_site_data_lookup (site_id, collection, created_at),
             FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         ";

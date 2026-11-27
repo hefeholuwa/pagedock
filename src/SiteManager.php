@@ -1092,4 +1092,41 @@ class SiteManager {
         }
         rmdir($dir);
     }
+
+    /**
+     * Update per-site passcode protection and SEO/social settings.
+     */
+    public static function updateSiteSettings(int $siteId, array $data): bool {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT passcode_hash, seo_title, seo_description, seo_og_image, seo_favicon, seo_noindex FROM sites WHERE id = ?");
+        $stmt->execute([$siteId]);
+        $existing = $stmt->fetch();
+        if (!$existing) {
+            return false;
+        }
+
+        $passcodeHash = $existing['passcode_hash'] ?? null;
+        if (!empty($data['clear_passcode'])) {
+            $passcodeHash = null;
+        } elseif (isset($data['passcode']) && trim((string)$data['passcode']) !== '') {
+            $passcodeHash = password_hash(trim((string)$data['passcode']), PASSWORD_DEFAULT);
+        }
+
+        $seoTitle = array_key_exists('seo_title', $data) ? trim((string)$data['seo_title']) : ($existing['seo_title'] ?? '');
+        $seoDesc = array_key_exists('seo_description', $data) ? trim((string)$data['seo_description']) : ($existing['seo_description'] ?? '');
+        $seoOg = array_key_exists('seo_og_image', $data) ? trim((string)$data['seo_og_image']) : ($existing['seo_og_image'] ?? '');
+        $seoFav = array_key_exists('seo_favicon', $data) ? trim((string)$data['seo_favicon']) : ($existing['seo_favicon'] ?? '');
+        $seoNoindex = isset($data['seo_noindex']) ? ((int)!empty($data['seo_noindex']) && $data['seo_noindex'] !== '0' ? 1 : 0) : (int)($existing['seo_noindex'] ?? 0);
+
+        $upd = $db->prepare("UPDATE sites SET passcode_hash = ?, seo_title = ?, seo_description = ?, seo_og_image = ?, seo_favicon = ?, seo_noindex = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?");
+        return $upd->execute([
+            $passcodeHash,
+            $seoTitle !== '' ? $seoTitle : null,
+            $seoDesc !== '' ? $seoDesc : null,
+            $seoOg !== '' ? $seoOg : null,
+            $seoFav !== '' ? $seoFav : null,
+            $seoNoindex,
+            $siteId
+        ]);
+    }
 }

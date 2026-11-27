@@ -273,6 +273,12 @@ class Forms {
             }
         }
 
+        // 3. Resolve from verified custom domain HTTP_HOST
+        if (!empty($_SERVER['HTTP_HOST']) && class_exists('DomainManager')) {
+            $s = DomainManager::resolveSiteByHost($_SERVER['HTTP_HOST']);
+            if ($s) return $s;
+        }
+
         // 3. Fallback to latest demo site if running in demo environment
         $db = Database::getConnection();
         $stmt = $db->query("SELECT * FROM sites WHERE title LIKE '%Demo%' ORDER BY id DESC LIMIT 1");
@@ -371,6 +377,14 @@ class Forms {
         // 4. Asynchronously dispatch webhook (Slack, Discord, Generic) for valid submissions
         if (!$isSpam) {
             self::dispatchWebhook($site, $formName, $cleanedData, $subId, $isSpam);
+            if (class_exists('Commerce')) {
+                Commerce::fireOwnerWebhook((int)$site['id'], 'form.submitted', [
+                    'submission_id' => $subId,
+                    'site_slug' => $site['slug'],
+                    'form_name' => $formName,
+                    'fields' => $cleanedData,
+                ]);
+            }
         }
 
         // If honeypot caught a bot, return success response so the bot doesn't adapt, but keep it in spam

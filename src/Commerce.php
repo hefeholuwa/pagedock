@@ -28,6 +28,7 @@ class Commerce {
         if ($includeSecrets) {
             $settings['paystack_secret_key'] = $row['paystack_secret_key'] ?? '';
             $settings['stripe_secret_key'] = $row['stripe_secret_key'] ?? '';
+            $settings['notify_webhook_url'] = $row['notify_webhook_url'] ?? '';
         }
 
         return $settings;
@@ -53,16 +54,22 @@ class Commerce {
         $stripeSec = array_key_exists('stripe_secret_key', $data)
             ? trim((string)$data['stripe_secret_key'])
             : $existing['stripe_secret_key'];
+        $webhookUrl = array_key_exists('notify_webhook_url', $data)
+            ? trim((string)$data['notify_webhook_url'])
+            : ($existing['notify_webhook_url'] ?? '');
+        if ($webhookUrl !== '' && !preg_match('#^https?://#i', $webhookUrl)) {
+            $webhookUrl = '';
+        }
 
         $stmt = $db->prepare("SELECT site_id FROM store_settings WHERE site_id = ?");
         $stmt->execute([$siteId]);
         if ($stmt->fetch()) {
-            $upd = $db->prepare("UPDATE store_settings SET currency = ?, whatsapp_number = ?, paystack_public_key = ?, paystack_secret_key = ?, stripe_publishable_key = ?, stripe_secret_key = ?, updated_at = CURRENT_TIMESTAMP WHERE site_id = ?");
-            return $upd->execute([$currency, $whatsapp, $paystackPub, $paystackSec, $stripePub, $stripeSec, $siteId]);
+            $upd = $db->prepare("UPDATE store_settings SET currency = ?, whatsapp_number = ?, paystack_public_key = ?, paystack_secret_key = ?, stripe_publishable_key = ?, stripe_secret_key = ?, notify_webhook_url = ?, updated_at = CURRENT_TIMESTAMP WHERE site_id = ?");
+            return $upd->execute([$currency, $whatsapp, $paystackPub, $paystackSec, $stripePub, $stripeSec, $webhookUrl, $siteId]);
         }
 
-        $ins = $db->prepare("INSERT INTO store_settings (site_id, currency, whatsapp_number, paystack_public_key, paystack_secret_key, stripe_publishable_key, stripe_secret_key) VALUES (?, ?, ?, ?, ?, ?, ?)");
-        return $ins->execute([$siteId, $currency, $whatsapp, $paystackPub, $paystackSec, $stripePub, $stripeSec]);
+        $ins = $db->prepare("INSERT INTO store_settings (site_id, currency, whatsapp_number, paystack_public_key, paystack_secret_key, stripe_publishable_key, stripe_secret_key, notify_webhook_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        return $ins->execute([$siteId, $currency, $whatsapp, $paystackPub, $paystackSec, $stripePub, $stripeSec, $webhookUrl]);
     }
 
     /**
@@ -268,6 +275,18 @@ class Commerce {
             $dec->execute([$su['qty'], $su['id'], $siteId, $su['qty']]);
         }
 
+        self::fireOwnerWebhook($siteId, 'order.created', [
+            'order_id' => $orderId,
+            'order_code' => $orderCode,
+            'site_slug' => $site['slug'],
+            'customer_name' => $customerName,
+            'customer_email' => $customerEmail,
+            'customer_phone' => $customerPhone,
+            'total_cents' => $totalCents,
+            'currency' => $currency,
+            'items' => $normalizedItems,
+        ]);
+
         return [
             'success' => true,
             'ok' => true,
@@ -422,5 +441,33 @@ class Commerce {
         $csv = stream_get_contents($out);
         fclose($out);
         return $csv;
+    }
+
+    /**
+     * Dispatch a non-blocking JSON webhook to the store owner's configured URL.
+     */
+    public static function fireOwnerWebhook(int $siteId, string $event, array $payload): void {
+        $settings = self::getSettings($siteId, true);
+        $url = trim((string)($settings['notify_webhook_url'] ?? ''));
+        if ($url === '' || !preg_match('#^https?://#i', $url)) {
+            return;
+        }
+        $body = json_encode([
+            'event' => $event,
+            'site_id' => $siteId,
+            'timestamp' => date('c'),
+            'data' => $payload,
+        ], JSON_UNESCAPED_UNICODE);
+
+        $ctx = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/json\r\nX-PageDock-Event: {$event}\r\n",
+                'content' => $body,
+                'timeout' => 1.5,
+                'ignore_errors' => true,
+            ],
+        ]);
+        @file_get_contents($url, false, $ctx);
     }
 }

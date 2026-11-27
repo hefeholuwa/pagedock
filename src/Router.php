@@ -82,6 +82,16 @@ class Router {
             return;
         }
 
+        // 0c-2. Custom Domain Routing (HTTP_HOST -> verified site)
+        $reqHost = $_SERVER['HTTP_HOST'] ?? '';
+        if ($reqHost !== '' && empty(array_intersect([$parts[0] ?? ''], ['__pd', '__hh', 'f', 'api', 's', 'health', 'ping']))) {
+            $customSite = DomainManager::resolveSiteByHost($reqHost);
+            if ($customSite) {
+                self::serveSiteFile($customSite['slug'], $path);
+                return;
+            }
+        }
+
         // 0d. Layer 3b Safety Net: If a stray root-relative asset request arrives at /{asset} with an /s/{slug} Referer
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         if ($ext && in_array($ext, ['css', 'js', 'png', 'jpg', 'jpeg', 'svg', 'webp', 'gif', 'ico', 'woff', 'woff2', 'ttf', 'json', 'map'], true)) {
@@ -134,8 +144,8 @@ class Router {
             return;
         }
 
-        // 2a. CORS Pre-Flight for Forms, Commerce & API
-        if (($path === '__pd/form' || $path === '__hh/form' || $path === '__pd/order' || (!empty($parts) && ($parts[0] === 'f' || $parts[0] === 'api'))) && $method === 'OPTIONS') {
+        // 2a. CORS Pre-Flight for Forms, Commerce, Site Data & API
+        if (($path === '__pd/form' || $path === '__hh/form' || $path === '__pd/order' || (($parts[0] ?? '') === '__pd' && ($parts[1] ?? '') === 'data') || (!empty($parts) && ($parts[0] === 'f' || $parts[0] === 'api'))) && $method === 'OPTIONS') {
             header('Access-Control-Allow-Origin: *');
             header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
             header('Access-Control-Allow-Headers: Content-Type, Accept, Authorization, X-Requested-With');
@@ -203,6 +213,40 @@ class Router {
             $res = Commerce::createOrder($site['slug'], $data);
             json_response($res, $res['status_code'] ?? ($res['success'] ? 200 : 400));
             return;
+        }
+
+        // 2a-2d. Scoped Site Data API: GET/POST /__pd/data/{collection}
+        if (($parts[0] ?? '') === '__pd' && ($parts[1] ?? '') === 'data' && isset($parts[2])) {
+            header('Access-Control-Allow-Origin: *');
+            $collection = $parts[2];
+            if ($method === 'GET') {
+                $site = Forms::resolveSiteFromRequest($_GET);
+                if (!$site) {
+                    json_response(['success' => false, 'ok' => false, 'error' => 'Could not determine target site.'], 404);
+                    return;
+                }
+                $limit = (int)($_GET['limit'] ?? 50);
+                $offset = (int)($_GET['offset'] ?? 0);
+                $records = SiteData::listRecords((int)$site['id'], $collection, $limit, $offset);
+                json_response(['success' => true, 'ok' => true, 'collection' => SiteData::sanitizeCollection($collection), 'records' => $records]);
+                return;
+            }
+            if ($method === 'POST') {
+                $raw = file_get_contents('php://input');
+                $jsonBody = json_decode($raw, true);
+                $data = is_array($jsonBody) ? array_merge($_POST, $jsonBody) : $_POST;
+                if (empty($data['_site']) && !empty($_GET['_site'])) {
+                    $data['_site'] = $_GET['_site'];
+                }
+                $site = Forms::resolveSiteFromRequest($data);
+                if (!$site) {
+                    json_response(['success' => false, 'ok' => false, 'error' => 'Could not determine target site.'], 404);
+                    return;
+                }
+                $res = SiteData::createRecord((int)$site['id'], $collection, $data);
+                json_response($res, $res['status_code'] ?? 200);
+                return;
+            }
         }
 
         // 2a-2c. Paystack Webhook Endpoint: POST /__pd/webhook/paystack/{slug}
@@ -299,8 +343,8 @@ class Router {
             return;
         }
 
-        // 2b-2. Commerce Orders, Products & Store Settings API: /api/sites/{slug}/(orders|products|store-settings)
-        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'sites' && isset($parts[2], $parts[3]) && in_array($parts[3], ['orders', 'products', 'store-settings'], true)) {
+        // 2b-2. Commerce, Domains, Site Data & Settings API: /api/sites/{slug}/(orders|products|store-settings|domains|data|settings)
+        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'sites' && isset($parts[2], $parts[3]) && in_array($parts[3], ['orders', 'products', 'store-settings', 'domains', 'data', 'settings'], true)) {
             $slug = $parts[2];
             $site = SiteManager::getSite($slug);
             if (!$site) {
@@ -364,6 +408,51 @@ class Router {
             if ($resource === 'store-settings' && $method === 'POST') {
                 $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
                 $ok = Commerce::saveSettings($siteId, $payload);
+                json_response(['success' => (bool)$ok]);
+                return;
+            }
+
+            if ($resource === 'domains') {
+                if ($method === 'GET') {
+                    json_response(['success' => true, 'domains' => DomainManager::listDomains($siteId)]);
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'verify' && $method === 'POST') {
+                    $res = DomainManager::verifyDomain((int)$parts[4], $siteId);
+                    json_response($res, $res['success'] ? 200 : 400);
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
+                    json_response(['success' => DomainManager::deleteDomain((int)$parts[4], $siteId)]);
+                    return;
+                }
+                if ($method === 'POST') {
+                    $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                    $res = DomainManager::addDomain($siteId, (string)($payload['domain'] ?? ''));
+                    json_response($res, $res['success'] ? 200 : 400);
+                    return;
+                }
+            }
+
+            if ($resource === 'data') {
+                if ($method === 'GET') {
+                    $col = (string)($_GET['collection'] ?? '');
+                    if ($col !== '') {
+                        json_response(['success' => true, 'records' => SiteData::listRecords($siteId, $col)]);
+                    } else {
+                        json_response(['success' => true, 'collections' => SiteData::getCollectionsSummary($siteId)]);
+                    }
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
+                    json_response(['success' => SiteData::deleteRecord((int)$parts[4], $siteId)]);
+                    return;
+                }
+            }
+
+            if ($resource === 'settings' && $method === 'POST') {
+                $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                $ok = SiteManager::updateSiteSettings($siteId, $payload);
                 json_response(['success' => (bool)$ok]);
                 return;
             }
@@ -1258,6 +1347,91 @@ class Router {
             return;
         }
 
+        // 8b-3. Dashboard Custom Domains: /dashboard/domains/{slug}
+        if (!empty($parts) && $parts[0] === 'dashboard' && ($parts[1] ?? '') === 'domains') {
+            $slug = $parts[2] ?? null;
+            $site = $slug ? SiteManager::getSite($slug) : null;
+            if (!$site) {
+                render_view('404', ['title' => 'Site Not Found']);
+                return;
+            }
+            if (!Auth::check() && !isset($_GET['token']) && empty(Auth::getActiveGuestTokens())) {
+                redirect('login?redirect=' . urlencode('dashboard/domains/' . $slug));
+                return;
+            }
+            if (!SiteManager::canManage($site)) {
+                http_response_code(403);
+                render_view('404', ['title' => 'Forbidden — Unauthorized']);
+                return;
+            }
+            $domains = DomainManager::listDomains((int)$site['id']);
+            $platformHost = $_SERVER['HTTP_HOST'] ?? 'pagedock.app';
+
+            render_view('domains', [
+                'site' => $site,
+                'domains' => $domains,
+                'platformHost' => $platformHost,
+                'title' => 'Custom Domains — ' . htmlspecialchars($site['title'] ?: $site['slug'])
+            ]);
+            return;
+        }
+
+        // 8b-4. Dashboard Site Data Explorer: /dashboard/data/{slug}
+        if (!empty($parts) && $parts[0] === 'dashboard' && ($parts[1] ?? '') === 'data') {
+            $slug = $parts[2] ?? null;
+            $site = $slug ? SiteManager::getSite($slug) : null;
+            if (!$site) {
+                render_view('404', ['title' => 'Site Not Found']);
+                return;
+            }
+            if (!Auth::check() && !isset($_GET['token']) && empty(Auth::getActiveGuestTokens())) {
+                redirect('login?redirect=' . urlencode('dashboard/data/' . $slug));
+                return;
+            }
+            if (!SiteManager::canManage($site)) {
+                http_response_code(403);
+                render_view('404', ['title' => 'Forbidden — Unauthorized']);
+                return;
+            }
+            $siteId = (int)$site['id'];
+            $collections = SiteData::getCollectionsSummary($siteId);
+            $activeCol = SiteData::sanitizeCollection((string)($_GET['collection'] ?? ($collections[0]['collection'] ?? '')));
+            $records = $activeCol !== '' ? SiteData::listRecords($siteId, $activeCol, 100) : [];
+
+            render_view('site_data', [
+                'site' => $site,
+                'collections' => $collections,
+                'activeCol' => $activeCol,
+                'records' => $records,
+                'title' => 'Site Data — ' . htmlspecialchars($site['title'] ?: $site['slug'])
+            ]);
+            return;
+        }
+
+        // 8b-5. Dashboard Site Settings (Passcode & SEO): /dashboard/settings/{slug}
+        if (!empty($parts) && $parts[0] === 'dashboard' && ($parts[1] ?? '') === 'settings') {
+            $slug = $parts[2] ?? null;
+            $site = $slug ? SiteManager::getSite($slug) : null;
+            if (!$site) {
+                render_view('404', ['title' => 'Site Not Found']);
+                return;
+            }
+            if (!Auth::check() && !isset($_GET['token']) && empty(Auth::getActiveGuestTokens())) {
+                redirect('login?redirect=' . urlencode('dashboard/settings/' . $slug));
+                return;
+            }
+            if (!SiteManager::canManage($site)) {
+                http_response_code(403);
+                render_view('404', ['title' => 'Forbidden — Unauthorized']);
+                return;
+            }
+            render_view('site_settings', [
+                'site' => $site,
+                'title' => 'Site Settings — ' . htmlspecialchars($site['title'] ?: $site['slug'])
+            ]);
+            return;
+        }
+
         // 8c. Dashboard Site Analytics: /dashboard/analytics/{slug}
         if (!empty($parts) && $parts[0] === 'dashboard' && ($parts[1] ?? '') === 'analytics') {
             $slug = $parts[2] ?? null;
@@ -1637,6 +1811,40 @@ class Router {
             return;
         }
 
+        // Passcode Protection Gate (when passcode_hash is set)
+        if (!empty($site['passcode_hash'])) {
+            $secret = defined('APP_SECRET') ? APP_SECRET : md5(__FILE__);
+            $cookieName = 'pd_unlock_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $site['slug']);
+            $expectedSig = hash_hmac('sha256', $site['slug'] . ':' . $site['passcode_hash'], $secret);
+            $isUnlocked = isset($_COOKIE[$cookieName]) && hash_equals($expectedSig, (string)$_COOKIE[$cookieName]);
+            $unlockError = '';
+
+            if (!$isUnlocked && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['_pd_passcode'])) {
+                if (password_verify((string)$_POST['_pd_passcode'], $site['passcode_hash'])) {
+                    setcookie($cookieName, $expectedSig, [
+                        'expires' => time() + 86400 * 7,
+                        'path' => '/',
+                        'httponly' => true,
+                        'samesite' => 'Lax',
+                    ]);
+                    $redir = $_SERVER['REQUEST_URI'] ?? url('s/' . $site['slug'] . '/');
+                    header('Location: ' . $redir, true, 303);
+                    exit;
+                }
+                $unlockError = 'Incorrect passcode. Please try again.';
+            }
+
+            if (!$isUnlocked) {
+                http_response_code(401);
+                header('Content-Type: text/html; charset=utf-8');
+                header('Cache-Control: no-cache, no-store, must-revalidate');
+                $siteTitleEsc = htmlspecialchars($site['title'] ?: $site['slug']);
+                $errHtml = $unlockError ? '<p style="color:#dc2626;font-size:13px;margin:0 0 12px;">' . htmlspecialchars($unlockError) . '</p>' : '';
+                echo "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><title>Protected Site — {$siteTitleEsc}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f4f7f5;color:#0b1411;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;}form{background:#fff;border:1px solid #e1e8e4;border-radius:16px;padding:32px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(6,59,44,0.08);}h1{font-size:20px;margin:0 0 8px;}p{color:#56625c;font-size:14px;margin:0 0 18px;}input{width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #c6d3cc;border-radius:10px;font-size:14px;margin-bottom:12px;}button{width:100%;padding:11px 16px;background:#047857;color:#fff;border:0;border-radius:999px;font-weight:700;font-size:14px;cursor:pointer;}</style></head><body><form method=\"POST\"><h1>Protected Site</h1><p>Enter the passcode to view <strong>{$siteTitleEsc}</strong>.</p>{$errHtml}<input type=\"password\" name=\"_pd_passcode\" placeholder=\"Enter passcode\" required autofocus><button type=\"submit\">Unlock Site</button></form></body></html>";
+                return;
+            }
+        }
+
         $siteDir = realpath(SITES_DIR . '/' . $slug);
         if (!$siteDir || !is_dir($siteDir)) {
             if (class_exists('R2Storage') && R2Storage::isConfigured()) {
@@ -1658,6 +1866,39 @@ class Router {
 
         $trimmedSubpath = trim($subpath, '/');
         $lowerSubpath = strtolower($trimmedSubpath);
+
+        // 0-seo. Auto-generated robots.txt & sitemap.xml if not provided in site files
+        if ($lowerSubpath === 'robots.txt' && !file_exists($siteDir . '/robots.txt')) {
+            header('Content-Type: text/plain; charset=utf-8');
+            if (!empty($site['seo_noindex'])) {
+                echo "User-agent: *\nDisallow: /\n";
+            } else {
+                echo "User-agent: *\nAllow: /\nSitemap: " . url('s/' . $site['slug'] . '/sitemap.xml') . "\n";
+            }
+            return;
+        }
+        if ($lowerSubpath === 'sitemap.xml' && !file_exists($siteDir . '/sitemap.xml')) {
+            header('Content-Type: application/xml; charset=utf-8');
+            $baseSiteUrl = rtrim(url('s/' . $site['slug']), '/');
+            $urls = [];
+            $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($siteDir, RecursiveDirectoryIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                if (!$f->isFile()) continue;
+                $fext = strtolower($f->getExtension());
+                if ($fext !== 'html' && $fext !== 'htm') continue;
+                $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($siteDir) + 1));
+                if (str_starts_with($rel, '.') || strtolower($rel) === '404.html') continue;
+                $clean = preg_replace('/(^|\/)index\.html?$/i', '$1', $rel);
+                $clean = preg_replace('/\.html?$/i', '', $clean);
+                $urls[] = $baseSiteUrl . '/' . ltrim($clean, '/');
+            }
+            echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+            foreach ($urls as $u) {
+                echo "  <url><loc>" . htmlspecialchars($u, ENT_XML1) . "</loc></url>\n";
+            }
+            echo "</urlset>\n";
+            return;
+        }
 
         // 1. Security: Never serve _redirects or hidden files/folders (.snapshots, .env, .git, etc.) publicly
         $hasHiddenSegment = false;
@@ -1913,6 +2154,40 @@ class Router {
                 }
             }
 
+            // Per-site SEO & Social Meta Injection
+            $seoTags = '';
+            if (!empty($site['seo_title'])) {
+                $tEsc = htmlspecialchars($site['seo_title'], ENT_QUOTES);
+                if (preg_match('/<title>.*?<\/title>/is', $content)) {
+                    $content = preg_replace('/<title>.*?<\/title>/is', "<title>{$tEsc}</title>", $content, 1);
+                } else {
+                    $seoTags .= "<title>{$tEsc}</title>\n";
+                }
+                $seoTags .= "<meta property=\"og:title\" content=\"{$tEsc}\">\n";
+            }
+            if (!empty($site['seo_description'])) {
+                $dEsc = htmlspecialchars($site['seo_description'], ENT_QUOTES);
+                $seoTags .= "<meta name=\"description\" content=\"{$dEsc}\">\n<meta property=\"og:description\" content=\"{$dEsc}\">\n";
+            }
+            if (!empty($site['seo_og_image'])) {
+                $ogEsc = htmlspecialchars($site['seo_og_image'], ENT_QUOTES);
+                $seoTags .= "<meta property=\"og:image\" content=\"{$ogEsc}\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n";
+            }
+            if (!empty($site['seo_favicon'])) {
+                $favEsc = htmlspecialchars($site['seo_favicon'], ENT_QUOTES);
+                $seoTags .= "<link rel=\"icon\" href=\"{$favEsc}\">\n";
+            }
+            if (!empty($site['seo_noindex'])) {
+                $seoTags .= "<meta name=\"robots\" content=\"noindex, nofollow\">\n";
+            }
+            if ($seoTags !== '') {
+                if (stripos($content, '</head>') !== false) {
+                    $content = str_ireplace('</head>', $seoTags . '</head>', $content);
+                } else {
+                    $content = $seoTags . $content;
+                }
+            }
+
             // Rewrite root-relative asset URLs (e.g. href="/style.css" or src="/script.js") to site-relative URLs
             $content = preg_replace_callback(
                 '/\b(href|src)=(["\'])\/([^\/"\'][^"\']*)\2/i',
@@ -2128,28 +2403,76 @@ class Router {
                             e.preventDefault();
                             var f = e.target, msg = modal.querySelector("#pd-co-msg");
                             msg.textContent = "Placing order...";
+                            var cartItems = loadCart();
+                            var custEmail = (f.customer_email.value || "").trim();
+                            var custName = (f.customer_name.value || "").trim();
                             fetch(ORDER_URL, {
                                 method: "POST",
                                 headers: { "Content-Type": "application/json", "Accept": "application/json" },
                                 body: JSON.stringify({
                                     _site: SLUG,
-                                    customer_name: f.customer_name.value,
-                                    customer_email: f.customer_email.value,
-                                    customer_phone: f.customer_phone.value,
-                                    shipping_address: f.shipping_address.value,
-                                    items: loadCart()
+                                    customer_name: custName,
+                                    customer_email: custEmail,
+                                    customer_phone: (f.customer_phone.value || "").trim(),
+                                    shipping_address: (f.shipping_address.value || "").trim(),
+                                    items: cartItems
                                 })
                             }).then(function(r){ return r.json(); }).then(function(d){
-                                if (d.ok || d.success) {
-                                    saveCart([]);
-                                    msg.style.color = "#047857";
-                                    msg.textContent = d.message || ("Order " + d.order_code + " placed!");
-                                    setTimeout(function(){ if (modal) modal.remove(); }, 1800);
-                                } else {
-                                    msg.style.color = "#dc2626";
-                                    msg.textContent = d.error || "Order failed.";
-                                }
-                            }).catch(function(){ msg.style.color = "#dc2626"; msg.textContent = "Network error."; });
+                                    if (d.ok || d.success) {
+                                        saveCart([]);
+                                        msg.style.color = "#047857";
+                                        if (d.paystack_public_key && custEmail) {
+                                            msg.textContent = "Order " + d.order_code + " created. Opening Paystack...";
+                                            var openPaystack = function(){
+                                                var handler = window.PaystackPop.setup({
+                                                    key: d.paystack_public_key,
+                                                    email: custEmail,
+                                                    amount: d.total_cents,
+                                                    currency: d.currency || "NGN",
+                                                    ref: d.order_code,
+                                                    callback: function(){
+                                                        msg.textContent = "Payment complete! Order " + d.order_code;
+                                                        setTimeout(function(){ if (modal) modal.remove(); }, 2000);
+                                                    },
+                                                    onClose: function(){
+                                                        msg.textContent = "Order " + d.order_code + " saved (payment pending).";
+                                                    }
+                                                });
+                                                handler.openIframe();
+                                            };
+                                            if (window.PaystackPop) { openPaystack(); }
+                                            else {
+                                                var ps = document.createElement("script");
+                                                ps.src = "https://js.paystack.co/v1/inline.js";
+                                                ps.onload = openPaystack;
+                                                ps.onerror = function(){ msg.textContent = "Order " + d.order_code + " saved (could not load Paystack)."; };
+                                                document.head.appendChild(ps);
+                                            }
+                                        } else if (d.whatsapp_number) {
+                                            var waNum = String(d.whatsapp_number).replace(/[^0-9]/g, "");
+                                            var summary = cartItems.map(function(it){ return it.qty + "x " + it.name; }).join(", ");
+                                            var waText = "Hi! I just placed order *" + d.order_code + "* (" + d.currency + " " + (d.total_cents/100).toFixed(2) + ") for: " + summary + ". Name: " + custName;
+                                            var waUrl = "https://wa.me/" + waNum + "?text=" + encodeURIComponent(waText);
+                                            msg.innerHTML = "";
+                                            var txt = document.createTextNode("Order " + d.order_code + " saved! ");
+                                            var lnk = document.createElement("a");
+                                            lnk.href = waUrl;
+                                            lnk.target = "_blank";
+                                            lnk.rel = "noopener";
+                                            lnk.textContent = "Complete on WhatsApp \u2192";
+                                            lnk.style.cssText = "color:#047857;font-weight:700;text-decoration:underline;";
+                                            msg.appendChild(txt);
+                                            msg.appendChild(lnk);
+                                            window.open(waUrl, "_blank", "noopener");
+                                        } else {
+                                            msg.textContent = d.message || ("Order " + d.order_code + " placed!");
+                                            setTimeout(function(){ if (modal) modal.remove(); }, 1800);
+                                        }
+                                    } else {
+                                        msg.style.color = "#dc2626";
+                                        msg.textContent = d.error || "Order failed.";
+                                    }
+                                }).catch(function(){ msg.style.color = "#dc2626"; msg.textContent = "Network error."; });
                         };
                     }
                     document.addEventListener("DOMContentLoaded", function(){

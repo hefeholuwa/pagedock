@@ -127,7 +127,7 @@ class McpServer {
                         'title' => 'PageDock',
                         'version' => APP_VERSION,
                     ],
-                    'instructions' => 'Manage and deploy static HTML websites on PageDock. Use list_sites to discover existing slugs, pull_site or get_site to inspect HTML/files, deploy_html to publish or overwrite a site, and update_site_file for surgical edits to index.html, CSS, or JS. For contact or lead forms, use <form action="/__pd/form" method="POST"> so submissions route to the site Leads Inbox (plain static <form> tags without external actions are also auto-bound).',
+                    'instructions' => 'Manage and deploy static HTML websites on PageDock. Use list_sites to discover existing slugs, pull_site or get_site to inspect HTML/files, deploy_html to publish or overwrite a site, and update_site_file for surgical edits to index.html, CSS, or JS. For contact or lead forms, use <form action="/__pd/form" method="POST"> so submissions route to the site Leads Inbox (plain static <form> tags without external actions are also auto-bound). For persistent JSON collections (bookings, waitlists, directories), use GET/POST /__pd/data/{collection}.',
                 ],
             ];
         }
