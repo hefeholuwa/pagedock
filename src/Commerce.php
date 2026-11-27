@@ -286,6 +286,9 @@ class Commerce {
             'currency' => $currency,
             'items' => $normalizedItems,
         ]);
+        if (class_exists('Mailer')) {
+            Mailer::notifySiteOwner($siteId, "[PageDock] New Order {$orderCode}", "<p>Order <strong>{$orderCode}</strong> from " . htmlspecialchars($customerName) . " ({$currency} " . number_format($totalCents / 100, 2) . ").</p>");
+        }
 
         return [
             'success' => true,

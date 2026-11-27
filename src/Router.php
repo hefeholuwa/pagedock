@@ -95,6 +95,20 @@ class Router {
             return;
         }
 
+        // 0c-1b. Caddy On-Demand TLS Verification Endpoint: GET /api/domains/tls-check?domain=...
+        if ($path === 'api/domains/tls-check' && $method === 'GET') {
+            $dom = strtolower(trim((string)($_GET['domain'] ?? '')));
+            $appHost = strtolower(parse_url(url(), PHP_URL_HOST) ?: '');
+            if ($dom !== '' && ($dom === $appHost || DomainManager::resolveSiteByHost($dom) !== null)) {
+                http_response_code(200);
+                echo 'ok';
+                return;
+            }
+            http_response_code(404);
+            echo 'unknown domain';
+            return;
+        }
+
         // 0c-2. Custom Domain Routing (HTTP_HOST -> verified site)
         $reqHost = $_SERVER['HTTP_HOST'] ?? '';
         if ($reqHost !== '' && empty(array_intersect([$parts[0] ?? ''], ['__pd', '__hh', 'f', 'api', 's', 'health', 'ping']))) {

@@ -38,8 +38,11 @@ function printHelp() {
 
   ${c.bold}COMMANDS:${c.reset}
     ${c.cyan}deploy${c.reset} [path]       Deploy a local folder, ZIP, or HTML file (default: .)
+    ${c.cyan}import-url${c.reset} <url>    Import a live website URL into PageDock
     ${c.cyan}pull${c.reset} <slug>         Download HTML source of a published site
     ${c.cyan}rollback${c.reset} <slug>     Revert site to a previous version snapshot
+    ${c.cyan}unpublish${c.reset} <slug>    Take a site offline without deleting it
+    ${c.cyan}publish${c.reset} <slug>      Republish an unpublished site
     ${c.cyan}help${c.reset}                Show this manual
 
   ${c.bold}OPTIONS:${c.reset}
@@ -384,6 +387,52 @@ async function handleRollback(opts) {
     }
 }
 
+async function handlePublishToggle(opts, publish) {
+    const slug = opts.targetPath || opts.slug;
+    if (!slug) {
+        console.error(`${c.red}Error:${c.reset} Site slug required.`);
+        process.exit(1);
+    }
+    const action = publish ? 'publish' : 'unpublish';
+    const url = `${opts.server.replace(/\/+$/, '')}/api/sites/${encodeURIComponent(slug)}/${action}`;
+    try {
+        const res = await sendRequest(url, { method: 'POST', headers: { 'Content-Length': 0 } }, Buffer.alloc(0));
+        if (res.statusCode >= 400) {
+            console.error(`${c.red}${action} Failed (${res.statusCode}):${c.reset} ${res.text}`);
+            process.exit(1);
+        }
+        console.log(`${c.green}✓ Site '${slug}' ${publish ? 'published' : 'unpublished'}.${c.reset}`);
+    } catch (err) {
+        console.error(`${c.red}Error:${c.reset} ${err.message}`);
+        process.exit(1);
+    }
+}
+
+async function handleImportUrl(opts) {
+    const targetUrl = opts.targetPath;
+    if (!targetUrl) {
+        console.error(`${c.red}Error:${c.reset} Target URL required. Example: pagedock import-url https://example.com`);
+        process.exit(1);
+    }
+    const endpoint = `${opts.server.replace(/\/+$/, '')}/api/import-url`;
+    const payload = JSON.stringify({ url: targetUrl, slug: opts.slug || undefined });
+    try {
+        const res = await sendRequest(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }
+        }, Buffer.from(payload));
+        if (res.statusCode >= 400) {
+            console.error(`${c.red}Import Failed (${res.statusCode}):${c.reset} ${res.text}`);
+            process.exit(1);
+        }
+        const data = res.json || {};
+        console.log(`${c.green}✓ Imported:${c.reset} ${data.url || data.slug}`);
+    } catch (err) {
+        console.error(`${c.red}Error:${c.reset} ${err.message}`);
+        process.exit(1);
+    }
+}
+
 // CLI Entrypoint
 const args = process.argv.slice(2);
 const opts = parseArgs(args);
@@ -400,6 +449,15 @@ switch (opts.command) {
         break;
     case 'rollback':
         await handleRollback(opts);
+        break;
+    case 'unpublish':
+        await handlePublishToggle(opts, false);
+        break;
+    case 'publish':
+        await handlePublishToggle(opts, true);
+        break;
+    case 'import-url':
+        await handleImportUrl(opts);
         break;
     case 'deploy':
     default:

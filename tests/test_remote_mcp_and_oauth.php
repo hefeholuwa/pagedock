@@ -254,7 +254,7 @@ $toolsListResp = httpReq('POST', "{$baseUrl}/mcp", json_encode([
 ]), $mcpHeaders);
 $toolsJson = json_decode($toolsListResp['body'], true);
 $tools = $toolsJson['result']['tools'] ?? [];
-assertTest(count($tools) === 12, "tools/list exposes all 12 PageDock MCP tools", "Count=" . count($tools));
+assertTest(count($tools) === 18, "tools/list exposes all 18 PageDock MCP tools", "Count=" . count($tools));
 // Verify list_sites inputSchema.properties encodes as JSON object `{}` not `[]`
 assertTest(str_contains($toolsListResp['body'], '"properties":{}'), "Empty properties schema encodes as {} object (not [])");
 

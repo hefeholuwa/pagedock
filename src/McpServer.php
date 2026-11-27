@@ -380,6 +380,86 @@ class McpServer {
                 ],
             ],
             [
+                'name' => 'unpublish_site',
+                'title' => 'Unpublish Site',
+                'description' => 'Take an owned PageDock site offline without deleting its files or version history.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                    ],
+                    'required' => ['slug'],
+                ],
+                'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'publish_site',
+                'title' => 'Publish Site',
+                'description' => 'Republish an unpublished PageDock site back online.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                    ],
+                    'required' => ['slug'],
+                ],
+                'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'import_url',
+                'title' => 'Import Website URL',
+                'description' => 'Fetch a public website URL, download its CSS and images into PageDock, and publish as an editable site.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'url' => ['type' => 'string', 'description' => 'Public http/https URL to import'],
+                        'title' => ['type' => 'string', 'description' => 'Optional site title'],
+                        'slug' => ['type' => 'string', 'description' => 'Optional custom slug'],
+                    ],
+                    'required' => ['url'],
+                ],
+                'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true],
+            ],
+            [
+                'name' => 'set_site_key',
+                'title' => 'Set Site Key',
+                'description' => 'Store an encrypted/masked API key ({{key:NAME}}) for use in server-proxied Secure Calls on a site.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                        'key_name' => ['type' => 'string', 'description' => 'Key name (e.g. RESEND_API_KEY)'],
+                        'key_value' => ['type' => 'string', 'description' => 'Key value'],
+                    ],
+                    'required' => ['slug', 'key_name', 'key_value'],
+                ],
+                'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'set_secure_call',
+                'title' => 'Configure Secure Call',
+                'description' => 'Create or update a server-proxied endpoint (POST /__pd/call/{call_name}) that injects {{key:NAME}} server-side.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                        'call_name' => ['type' => 'string', 'description' => 'Endpoint name under /__pd/call/{call_name}'],
+                        'target_url' => ['type' => 'string', 'description' => 'Upstream https:// API URL'],
+                        'method' => ['type' => 'string', 'description' => 'HTTP method (POST, GET, etc.)'],
+                        'headers' => ['type' => 'object', 'description' => 'Optional headers map (supports {{key:NAME}})'],
+                    ],
+                    'required' => ['slug', 'call_name', 'target_url'],
+                ],
+                'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'list_collections',
+                'title' => 'List Showcase Collections',
+                'description' => 'List multi-site showcase collections (/c/{slug}) owned by the authenticated user.',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+                'annotations' => ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
                 'name' => 'delete_site',
                 'title' => 'Delete Site',
                 'description' => 'Permanently delete an owned hosted site from PageDock.',
@@ -572,6 +652,56 @@ class McpServer {
                         'count' => count($orders),
                         'orders' => $orders,
                     ]);
+                }
+
+                case 'unpublish_site': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    SiteManager::setPublished((int)$site['id'], false);
+                    return self::toolOk(['success' => true, 'slug' => $slug, 'is_published' => false]);
+                }
+
+                case 'publish_site': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    SiteManager::setPublished((int)$site['id'], true);
+                    return self::toolOk(['success' => true, 'slug' => $slug, 'is_published' => true]);
+                }
+
+                case 'import_url': {
+                    $url = trim((string)($args['url'] ?? ''));
+                    $title = isset($args['title']) ? trim((string)$args['title']) : null;
+                    $slug = isset($args['slug']) ? trim((string)$args['slug']) : null;
+                    $res = UrlImporter::import($url, $title, $slug);
+                    if (empty($res['success'])) {
+                        return self::toolError($res['error'] ?? 'Failed to import URL.');
+                    }
+                    return self::toolOk($res);
+                }
+
+                case 'set_site_key': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    $res = SecretsManager::setKey((int)$site['id'], (string)($args['key_name'] ?? ''), (string)($args['key_value'] ?? ''), true);
+                    if (empty($res['success'])) {
+                        return self::toolError($res['error'] ?? 'Failed to set site key.');
+                    }
+                    return self::toolOk($res);
+                }
+
+                case 'set_secure_call': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    $res = SecretsManager::setCall((int)$site['id'], $args);
+                    if (empty($res['success'])) {
+                        return self::toolError($res['error'] ?? 'Failed to set secure call.');
+                    }
+                    return self::toolOk($res);
+                }
+
+                case 'list_collections': {
+                    $cols = CollectionManager::listByUser($userId);
+                    return self::toolOk(['success' => true, 'count' => count($cols), 'collections' => $cols]);
                 }
 
                 case 'delete_site': {

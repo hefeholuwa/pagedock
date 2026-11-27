@@ -44,6 +44,10 @@ class TransferManager {
         $expiresAt = date('Y-m-d H:i:s', time() + $days * 86400);
         $mime = mime_content_type($dest) ?: ($file['type'] ?? 'application/octet-stream');
 
+        if (class_exists('R2Storage') && R2Storage::isConfigured()) {
+            R2Storage::putObject('transfers/' . basename($dest), (string)file_get_contents($dest), $mime);
+        }
+
         $db = Database::getConnection();
         $stmt = $db->prepare("INSERT INTO file_transfers (user_id, code, original_name, mime_type, size_bytes, storage_path, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $stmt->execute([$userId, $code, $origName, $mime, $size, $dest, $expiresAt]);

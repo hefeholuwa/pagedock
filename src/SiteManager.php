@@ -1190,6 +1190,9 @@ class SiteManager {
 
         $ins = $db->prepare("INSERT INTO site_collaborators (site_id, email, user_id, role) VALUES (?, ?, ?, ?)");
         $ins->execute([$siteId, $email, $uid, $role]);
+        if (class_exists('Mailer')) {
+            Mailer::send($email, "[PageDock] You were invited as {$role}", "<p>You have been added as a <strong>{$role}</strong> on a PageDock site. Sign in at " . url('login') . " to collaborate.</p>");
+        }
         return ['success' => true, 'id' => (int)$db->lastInsertId(), 'email' => $email, 'role' => $role];
     }
 

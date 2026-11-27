@@ -55,6 +55,10 @@ class MediaManager {
         $mime = mime_content_type($destAbs) ?: ($file['type'] ?? 'application/octet-stream');
         $urlPath = '/' . $relDir . '/' . $filename;
 
+        if (class_exists('R2Storage') && R2Storage::isConfigured()) {
+            R2Storage::putObject($relDir . '/' . $filename, (string)file_get_contents($destAbs), $mime);
+        }
+
         $db = Database::getConnection();
         $stmt = $db->prepare("INSERT INTO media_files (user_id, filename, original_name, mime_type, size_bytes, storage_path, url_path) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $stmt->execute([$userId, $filename, $origName, $mime, $size, $destAbs, $urlPath]);
@@ -81,6 +85,9 @@ class MediaManager {
         }
         if (!empty($row['storage_path']) && file_exists($row['storage_path'])) {
             @unlink($row['storage_path']);
+        }
+        if (class_exists('R2Storage') && R2Storage::isConfigured() && !empty($row['url_path'])) {
+            R2Storage::deleteObject(ltrim((string)$row['url_path'], '/'));
         }
         $del = $db->prepare("DELETE FROM media_files WHERE id = ? AND user_id = ?");
         return $del->execute([$id, $userId]);

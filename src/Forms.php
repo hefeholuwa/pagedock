@@ -385,6 +385,10 @@ class Forms {
                 $ok = is_uploaded_file($fInfo['tmp_name']) ? move_uploaded_file($fInfo['tmp_name'], $dest) : copy($fInfo['tmp_name'], $dest);
                 if ($ok) {
                     $savedFiles[] = url('uploads/forms/' . (int)$site['id'] . '/' . $fname);
+                    if (class_exists('R2Storage') && R2Storage::isConfigured()) {
+                        $mType = mime_content_type($dest) ?: 'application/octet-stream';
+                        R2Storage::putObject('uploads/forms/' . (int)$site['id'] . '/' . $fname, (string)file_get_contents($dest), $mType);
+                    }
                 }
             }
             if (!empty($savedFiles)) {
@@ -410,6 +414,9 @@ class Forms {
                     'form_name' => $formName,
                     'fields' => $cleanedData,
                 ]);
+            }
+            if (class_exists('Mailer')) {
+                Mailer::notifySiteOwner((int)$site['id'], "[PageDock] New lead on {$site['slug']}", "<p>New submission on <strong>" . htmlspecialchars($site['slug']) . "</strong> ({$formName}).</p>");
             }
         }
 
