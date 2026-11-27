@@ -1660,6 +1660,26 @@ $claimToken = $site['claim_token'];
         </div>
 
         <div class="studio-nav-right">
+            <button type="button" id="btn-quick-finder" class="toolbar-pill-btn" title="Quick Finder (Cmd/Ctrl+Shift+F or Cmd/Ctrl+K)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span class="hide-tablet">Find</span>
+            </button>
+
+            <button type="button" id="btn-layout-check" class="toolbar-pill-btn" title="Pre-Publish Layout &amp; Overflow Check">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span class="hide-tablet">Check</span>
+            </button>
+
+            <button type="button" id="btn-fullscreen-preview" class="toolbar-pill-btn" title="Fullscreen Preview (Esc to exit)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                <span class="hide-tablet">Fullscreen</span>
+            </button>
+
+            <button type="button" id="btn-ai-edit" class="toolbar-pill-btn" title="AI Edit (BYOK)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span class="hide-tablet">AI Edit</span>
+            </button>
+
             <!-- Deterministic Developer Tools Menu -->
             <div class="tools-dropdown-wrap">
                 <button type="button" id="btn-tools-menu" class="toolbar-pill-btn" title="HTML, CSS, JS &amp; SEO Developer Tools">
@@ -2088,6 +2108,7 @@ $claimToken = $site['claim_token'];
 <script src="<?= asset('assets/js/pagedock-preview-harness.js') ?>"></script>
 <script src="<?= asset('assets/js/editor-tools.js') ?>"></script>
 <script src="<?= asset('assets/js/editor.js') ?>"></script>
+<script src="<?= asset('assets/js/editor-pro.js') ?>"></script>
 
 <!-- Account Media Library Picker Modal -->
 <div id="pd-editor-media-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; align-items:center; justify-content:center; padding:20px;">

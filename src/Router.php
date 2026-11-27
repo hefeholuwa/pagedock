@@ -786,6 +786,18 @@ class Router {
             $raw = file_get_contents('php://input');
             $data = json_decode($raw, true) ?: $_POST;
 
+            if (($parts[3] ?? '') === 'ai') {
+                if ($method !== 'POST') {
+                    json_response(['success' => false, 'error' => 'Method not allowed'], 405);
+                    return;
+                }
+                $res = AiProxy::generate(is_array($data) ? $data : []);
+                $status = (int)($res['status'] ?? (!empty($res['success']) ? 200 : 400));
+                unset($res['status']);
+                json_response($res, $status);
+                return;
+            }
+
             if (isset($data['files']) && is_array($data['files'])) {
                 $res = SiteManager::updateSiteFiles($slug, $data['files'], $data['summary'] ?? null);
             } else {
