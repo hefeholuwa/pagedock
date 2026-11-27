@@ -311,6 +311,39 @@ class Database {
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS idx_clipboard_user ON clipboard_items(user_id, created_at);
+
+        CREATE TABLE IF NOT EXISTS site_collections (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            slug TEXT UNIQUE NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS collection_sites (
+            collection_id INTEGER NOT NULL,
+            site_id INTEGER NOT NULL,
+            sort_order INTEGER DEFAULT 0,
+            PRIMARY KEY (collection_id, site_id),
+            FOREIGN KEY (collection_id) REFERENCES site_collections(id) ON DELETE CASCADE,
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS file_transfers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NULL,
+            code TEXT UNIQUE NOT NULL,
+            original_name TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            storage_path TEXT NOT NULL,
+            downloads INTEGER DEFAULT 0,
+            expires_at DATETIME NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_transfers_code ON file_transfers(code);
         ";
 
         self::$instance->exec($sql);

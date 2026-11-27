@@ -1416,6 +1416,93 @@ class Router {
             return;
         }
 
+        // 6g. Expiring File Transfer: GET /transfer, POST /api/transfer, GET /t/{code}
+        if ($path === 'transfer') {
+            render_view('transfer', [
+                'title' => 'Expiring File Transfer — PageDock'
+            ]);
+            return;
+        }
+        if ($path === 'api/transfer' && $method === 'POST') {
+            if (!self::requireAuthJson()) return;
+            if (empty($_FILES['file'])) {
+                json_response(['success' => false, 'error' => 'No file provided.'], 400);
+                return;
+            }
+            $ttl = (string)($_POST['ttl'] ?? '7d');
+            $res = TransferManager::upload(Auth::id(), $_FILES['file'], $ttl);
+            json_response($res, $res['success'] ? 200 : 400);
+            return;
+        }
+        if (!empty($parts) && $parts[0] === 't' && isset($parts[1])) {
+            $tr = TransferManager::getByCode($parts[1]);
+            if (!$tr || strtotime($tr['expires_at']) <= time() || !file_exists($tr['storage_path'])) {
+                http_response_code(410);
+                echo "<!DOCTYPE html><html><body style='font-family:sans-serif;text-align:center;padding:60px;'><h1>Transfer Expired or Not Found</h1><p>This file transfer link is no longer available.</p></body></html>";
+                return;
+            }
+            TransferManager::incrementDownloads((int)$tr['id']);
+            header('Content-Type: ' . $tr['mime_type']);
+            header('Content-Disposition: attachment; filename="' . str_replace('"', '', $tr['original_name']) . '"');
+            header('Content-Length: ' . filesize($tr['storage_path']));
+            readfile($tr['storage_path']);
+            return;
+        }
+
+        // 6h. Multi-Site Showcase Collections: GET /c/{slug}, /dashboard/collections, /api/collections
+        if (!empty($parts) && $parts[0] === 'c' && isset($parts[1])) {
+            $col = CollectionManager::getBySlug($parts[1]);
+            if (!$col) {
+                render_view('404', ['title' => 'Collection Not Found']);
+                return;
+            }
+            render_view('collection_public', [
+                'collection' => $col,
+                'title' => htmlspecialchars($col['title']) . ' — PageDock Showcase'
+            ]);
+            return;
+        }
+        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'collections') {
+            if (!self::requireAuthJson()) return;
+            $uid = Auth::id();
+            if (isset($parts[2]) && ($parts[3] ?? '') === 'add-site' && $method === 'POST') {
+                $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                json_response(['success' => CollectionManager::addSite((int)$parts[2], $uid, (int)($payload['site_id'] ?? 0))]);
+                return;
+            }
+            if (isset($parts[2]) && ($parts[3] ?? '') === 'remove-site' && $method === 'POST') {
+                $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                json_response(['success' => CollectionManager::removeSite((int)$parts[2], $uid, (int)($payload['site_id'] ?? 0))]);
+                return;
+            }
+            if (isset($parts[2]) && ($parts[3] ?? '') === 'delete' && $method === 'POST') {
+                json_response(['success' => CollectionManager::delete((int)$parts[2], $uid)]);
+                return;
+            }
+            if ($method === 'GET') {
+                json_response(['success' => true, 'collections' => CollectionManager::listByUser($uid)]);
+                return;
+            }
+            if ($method === 'POST') {
+                $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                $res = CollectionManager::create($uid, (string)($payload['title'] ?? ''), (string)($payload['description'] ?? ''), $payload['slug'] ?? null);
+                json_response($res, $res['success'] ? 200 : 400);
+                return;
+            }
+        }
+        if ($path === 'dashboard/collections') {
+            if (!Auth::check()) {
+                redirect('login?redirect=dashboard/collections');
+                return;
+            }
+            render_view('collections', [
+                'collections' => CollectionManager::listByUser(Auth::id()),
+                'sites' => SiteManager::getUserSites(),
+                'title' => 'Showcase Collections — PageDock'
+            ]);
+            return;
+        }
+
         // 7. Studio & Responsive Canvas: /editor/{slug}
         if (!empty($parts) && ($parts[0] === 'editor' || $parts[0] === 'studio')) {
             $slug = $parts[1] ?? '';

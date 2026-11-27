@@ -3,11 +3,14 @@
 /**
  * PageDock Website / URL Importer
  *
- * Fetches a public web page (with SSRF protection), rewrites relative asset
- * URLs to absolute origin URLs so styles/images load cleanly, and deploys it
- * as an editable PageDock site.
+ * Fetches a public web page (with SSRF protection), downloads linked CSS & image
+ * assets locally into sites/{slug}/imported-assets/ so the site is self-contained,
+ * and deploys it as an editable PageDock site.
  */
 class UrlImporter {
+
+    private const MAX_ASSETS = 25;
+    private const MAX_ASSET_BYTES = 2097152; // 2 MB per asset
 
     /**
      * Validate that a URL is public http/https and does not resolve to private/loopback IPs.
@@ -35,7 +38,18 @@ class UrlImporter {
     }
 
     /**
-     * Import a public URL into a new PageDock site.
+     * Resolve a potentially relative asset URL against the page origin.
+     */
+    private static function resolveAssetUrl(string $raw, string $origin, string $basePath): string {
+        $raw = trim($raw);
+        if (preg_match('#^https?://#i', $raw)) return $raw;
+        if (str_starts_with($raw, '//')) return 'https:' . $raw;
+        if (str_starts_with($raw, '/')) return $origin . $raw;
+        return rtrim($origin . $basePath, '/') . '/' . ltrim($raw, './');
+    }
+
+    /**
+     * Import a public URL into a new self-contained PageDock site.
      */
     public static function import(string $rawUrl, ?string $customTitle = null, ?string $customSlug = null): array {
         $validated = self::validatePublicUrl($rawUrl);
@@ -46,6 +60,8 @@ class UrlImporter {
         $targetUrl = $validated['url'];
         $parts = $validated['parts'];
         $origin = $parts['scheme'] . '://' . $parts['host'] . (!empty($parts['port']) ? ':' . $parts['port'] : '');
+        $basePath = isset($parts['path']) ? dirname($parts['path']) : '';
+        if ($basePath === '.' || $basePath === '\\') $basePath = '';
 
         $ctx = stream_context_create([
             'http' => [
@@ -62,14 +78,6 @@ class UrlImporter {
             return ['success' => false, 'error' => 'Could not fetch HTML from that URL.'];
         }
 
-        // Rewrite relative src/href to absolute origin URLs so remote CSS/images keep rendering
-        $html = preg_replace_callback('/\b(href|src)=(["\'])(?!https?:\/\/|data:|mailto:|tel:|#|\/\/)([^"\']+)\2/i', function ($m) use ($origin) {
-            $attr = $m[1];
-            $q = $m[2];
-            $rel = ltrim($m[3], '/');
-            return "{$attr}={$q}{$origin}/{$rel}{$q}";
-        }, $html);
-
         if (!$customTitle) {
             if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $tm)) {
                 $customTitle = html_entity_decode(trim($tm[1]), ENT_QUOTES, 'UTF-8');
@@ -78,6 +86,66 @@ class UrlImporter {
             }
         }
 
-        return SiteManager::createFromHtml($html, $customTitle, $customSlug);
+        $res = SiteManager::createFromHtml($html, $customTitle, $customSlug);
+        if (empty($res['success']) || empty($res['slug'])) {
+            return $res;
+        }
+
+        $slug = $res['slug'];
+        $siteDir = SITES_DIR . '/' . $slug;
+        $assetDir = $siteDir . '/imported-assets';
+        $downloaded = [];
+        $assetCount = 0;
+
+        $assetCtx = stream_context_create([
+            'http' => ['method' => 'GET', 'header' => "User-Agent: PageDock-Importer/1.0\r\n", 'timeout' => 6, 'follow_location' => 1, 'max_redirects' => 3],
+        ]);
+
+        // Download CSS (<link rel="stylesheet" href="...">) and images (<img src="...">) locally
+        $html = preg_replace_callback('/(<(?:link|img)\b[^>]*?\b(?:href|src)=["\'])([^"\']+)(["\'])/i', function ($m) use ($origin, $basePath, $assetDir, &$downloaded, &$assetCount, $assetCtx) {
+            $prefix = $m[1];
+            $rawRef = $m[2];
+            $quote = $m[3];
+
+            if (preg_match('#^(data:|mailto:|tel:|javascript:|#)#i', $rawRef)) {
+                return $m[0];
+            }
+            $isStylesheet = stripos($prefix, '<link') !== false && stripos($prefix, 'stylesheet') !== false;
+            $isImg = stripos($prefix, '<img') !== false;
+            if (!$isStylesheet && !$isImg) {
+                return $prefix . self::resolveAssetUrl($rawRef, $origin, $basePath) . $quote;
+            }
+
+            $absUrl = self::resolveAssetUrl($rawRef, $origin, $basePath);
+            if (isset($downloaded[$absUrl])) {
+                return $prefix . $downloaded[$absUrl] . $quote;
+            }
+            if ($assetCount >= self::MAX_ASSETS || !self::validatePublicUrl($absUrl)) {
+                return $prefix . $absUrl . $quote;
+            }
+
+            $bytes = @file_get_contents($absUrl, false, $assetCtx, 0, self::MAX_ASSET_BYTES + 1);
+            if ($bytes === false || strlen($bytes) === 0 || strlen($bytes) > self::MAX_ASSET_BYTES) {
+                return $prefix . $absUrl . $quote;
+            }
+
+            if (!is_dir($assetDir)) {
+                @mkdir($assetDir, 0755, true);
+            }
+            $ext = strtolower(pathinfo(parse_url($absUrl, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION));
+            if (!$ext) $ext = $isStylesheet ? 'css' : 'png';
+            if (!in_array($ext, ['css', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'ico', 'avif'], true)) {
+                return $prefix . $absUrl . $quote;
+            }
+            $localName = 'asset-' . (++$assetCount) . '.' . $ext;
+            file_put_contents($assetDir . '/' . $localName, $bytes);
+            $relLocal = 'imported-assets/' . $localName;
+            $downloaded[$absUrl] = $relLocal;
+            return $prefix . $relLocal . $quote;
+        }, $html);
+
+        file_put_contents($siteDir . '/index.html', $html);
+        $res['assets_downloaded'] = $assetCount;
+        return $res;
     }
 }

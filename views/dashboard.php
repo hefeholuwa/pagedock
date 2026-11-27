@@ -286,6 +286,9 @@ $detectAiClient = function(string $tokenName, string $prefix): array {
             <a href="<?= url('dashboard/clipboard') ?>" class="btn-secondary" title="My Clipboard">
                 <span>Clipboard</span>
             </a>
+            <a href="<?= url('dashboard/collections') ?>" class="btn-secondary" title="Showcase Collections">
+                <span>Collections</span>
+            </a>
             <a href="<?= url('templates') ?>" class="btn-secondary" title="Browse Ready-Made Templates">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                 <span>Templates</span>

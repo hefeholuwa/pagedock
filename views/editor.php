@@ -2088,5 +2088,76 @@ $claimToken = $site['claim_token'];
 <script src="<?= asset('assets/js/pagedock-preview-harness.js') ?>"></script>
 <script src="<?= asset('assets/js/editor-tools.js') ?>"></script>
 <script src="<?= asset('assets/js/editor.js') ?>"></script>
+
+<!-- Account Media Library Picker Modal -->
+<div id="pd-editor-media-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#141a18; color:#eef5f1; border:1px solid #2b3a33; border-radius:14px; max-width:640px; width:100%; max-height:80vh; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid #2b3a33;">
+            <strong style="font-size:15px;">Account Media Library</strong>
+            <button type="button" id="pd-em-close" style="background:none; border:0; color:#93a59c; font-size:20px; cursor:pointer;">&times;</button>
+        </div>
+        <div style="padding:12px 18px; border-bottom:1px solid #2b3a33; display:flex; gap:10px; align-items:center;">
+            <input type="file" id="pd-em-upload" accept="image/*" style="font-size:12px; color:#eef5f1;">
+            <span id="pd-em-status" style="font-size:12px; color:#93a59c;"></span>
+        </div>
+        <div id="pd-em-grid" style="padding:16px; display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:12px; overflow:auto;"></div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var modal = document.getElementById('pd-editor-media-modal');
+    var grid = document.getElementById('pd-em-grid');
+    var statusEl = document.getElementById('pd-em-status');
+    var targetInputId = 'de-image-src';
+
+    function loadMediaGrid() {
+        grid.innerHTML = '<p style="font-size:12px;color:#93a59c;">Loading...</p>';
+        fetch('/api/media').then(function(r){ return r.json(); }).then(function(d){
+            var items = d.media || [];
+            if (!items.length) { grid.innerHTML = '<p style="font-size:12px;color:#93a59c;">No images in Media Library yet. Upload one above!</p>'; return; }
+            grid.innerHTML = '';
+            items.forEach(function(m) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.style.cssText = 'background:#1c2521;border:1px solid #2b3a33;border-radius:10px;padding:6px;cursor:pointer;text-align:left;color:#eef5f1;';
+                btn.innerHTML = '<img src="' + m.url_path + '" style="width:100%;height:80px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px;"><span style="font-size:11px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + m.original_name + '</span>';
+                btn.onclick = function() {
+                    var inp = document.getElementById(targetInputId);
+                    if (inp) {
+                        inp.value = m.url_path;
+                        inp.dispatchEvent(new Event('input', { bubbles: true }));
+                        inp.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    modal.style.display = 'none';
+                };
+                grid.appendChild(btn);
+            });
+        });
+    }
+
+    function openPicker(inputId) {
+        targetInputId = inputId;
+        modal.style.display = 'flex';
+        loadMediaGrid();
+    }
+
+    var imgBtn = document.getElementById('btn-de-replace-image');
+    var bgBtn = document.getElementById('btn-de-replace-bg');
+    if (imgBtn) imgBtn.addEventListener('click', function() { openPicker('de-image-src'); });
+    if (bgBtn) bgBtn.addEventListener('click', function() { openPicker('de-bg-url'); });
+    document.getElementById('pd-em-close').onclick = function() { modal.style.display = 'none'; };
+    document.getElementById('pd-em-upload').onchange = function(e) {
+        var f = e.target.files[0];
+        if (!f) return;
+        statusEl.textContent = 'Uploading...';
+        var fd = new FormData();
+        fd.append('file', f);
+        fetch('/api/media', { method: 'POST', body: fd }).then(function(r){ return r.json(); }).then(function(d){
+            statusEl.textContent = d.success ? 'Uploaded!' : (d.error || 'Error');
+            if (d.success) loadMediaGrid();
+        });
+    };
+});
+</script>
 </body>
 </html>
