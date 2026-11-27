@@ -19,38 +19,38 @@
         <!-- Main Website Launch Card (all IDs/classes are hooked by app.js) -->
         <div class="deploy-card pdh-card" data-reveal>
             <?php if (!Auth::check()): ?>
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--accent-soft); border:1px solid #bfe3d2; border-radius:12px; padding:10px 14px; margin-bottom:16px; font-size:13px;">
-                    <span style="color:var(--pdh-ink); font-weight:600;">Create a free account to publish, edit, and manage websites.</span>
-                    <span style="display:flex; gap:8px;">
-                        <a href="<?= url('register') ?>" class="btn-sm btn-accent">Sign Up Free</a>
-                        <a href="<?= url('login') ?>" class="btn-sm btn-ghost">Sign In</a>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:#ecfdf5; border-bottom:1px solid #d1fae5; padding:10px 18px; font-size:12.5px;">
+                    <span style="color:#065f46; font-weight:600;">Create a free account to publish &amp; manage sites</span>
+                    <span style="display:flex; align-items:center; gap:8px;">
+                        <a href="<?= url('register') ?>" style="background:#047857; color:#ffffff; padding:5px 12px; border-radius:999px; font-weight:700; font-size:12px; text-decoration:none; white-space:nowrap;">Sign Up Free</a>
+                        <a href="<?= url('login') ?>" style="color:#065f46; font-weight:600; font-size:12px; text-decoration:none; white-space:nowrap;">Sign In</a>
                     </span>
                 </div>
             <?php endif; ?>
             <div class="deploy-tabs pdh-tabs" role="tablist">
                 <button type="button" class="tab-btn active" data-tab="upload-tab">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                     <span>Upload</span>
                 </button>
                 <button type="button" class="tab-btn" data-tab="demo-tab">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                     <span>Starter</span>
                 </button>
                 <button type="button" class="tab-btn" data-tab="paste-tab">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
                     <span>Paste</span>
                 </button>
                 <button type="button" class="tab-btn" data-tab="import-tab">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                    <span>Import URL</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <span>Import</span>
                 </button>
                 <button type="button" class="tab-btn" data-tab="generate-tab">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9z"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9z"/></svg>
                     <span>AI Prompt</span>
                 </button>
                 <button type="button" class="tab-btn" data-tab="cli-tab">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-                    <span>Developers</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    <span>CLI</span>
                 </button>
             </div>
 

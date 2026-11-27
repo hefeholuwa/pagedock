@@ -186,8 +186,8 @@ body.page-home {
     text-align: left;
 }
 .page-home .pdh-tabs {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
     padding: 6px;
     background: var(--pdh-soft);
@@ -196,11 +196,17 @@ body.page-home {
 .page-home .pdh-tabs .tab-btn {
     border-radius: 999px;
     color: var(--fg-muted);
-    font-size: 13px;
-    padding: 7px 11px;
+    font-size: 12.5px;
+    padding: 6px 8px;
     min-height: 36px;
-    flex: 1 1 auto;
+    gap: 5px;
+    justify-content: center;
     white-space: nowrap;
+}
+@media (max-width: 640px) {
+    .page-home .pdh-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 .page-home .pdh-tabs .tab-btn:hover { color: var(--pdh-ink); }
 .page-home .pdh-tabs .tab-btn.active {
