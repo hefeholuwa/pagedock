@@ -17,11 +17,16 @@
         </div>
     </div>
 
-    <form id="site-settings-form" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+    <form id="site-settings-form" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom:28px;">
         <div class="submission-card" style="padding:22px; min-width:0;">
-            <h3 style="margin:0 0 6px; font-size:16px;">Passcode Protection</h3>
+            <h3 style="margin:0 0 6px; font-size:16px;">Visibility &amp; Passcode Protection</h3>
+            <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+                Live Status: <?php $isPub = !isset($site['is_published']) || (int)$site['is_published'] === 1; ?>
+                <strong style="color:<?= $isPub ? 'var(--accent)' : '#b45309' ?>;"><?= $isPub ? 'Published (Live)' : 'Unpublished (Offline)' ?></strong>
+                <button type="button" id="toggle-publish-btn" data-published="<?= $isPub ? '1' : '0' ?>" class="btn-icon" style="margin-left:8px;"><?= $isPub ? 'Unpublish' : 'Republish' ?></button>
+            </p>
             <p class="text-muted" style="font-size:13px; margin:0 0 14px;">
-                Status: <?php if (!empty($site['passcode_hash'])): ?>
+                Passcode: <?php if (!empty($site['passcode_hash'])): ?>
                     <strong style="color:var(--accent);">Protected (Passcode Required)</strong>
                 <?php else: ?>
                     <strong>Public (No Passcode)</strong>
@@ -68,6 +73,50 @@
             <span id="site-settings-msg" style="font-size:13px;"></span>
         </div>
     </form>
+
+    <!-- Site Keys & Secure Calls -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+        <div class="submission-card" style="padding:22px; min-width:0;">
+            <h3 style="margin:0 0 6px; font-size:16px;">Site Keys (<code>{{key:NAME}}</code>)</h3>
+            <p class="text-muted" style="font-size:13px; margin:0 0 14px;">Store API keys securely on the server for use in Secure Calls.</p>
+            <form id="add-key-form" style="display:grid; gap:8px; margin-bottom:14px;">
+                <input type="text" name="key_name" placeholder="Key Name (e.g. RESEND_API_KEY)" required style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <input type="password" name="key_value" placeholder="Secret Value" required style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <button type="submit" class="btn-secondary btn-sm" style="justify-self:start;">Save Key</button>
+            </form>
+            <?php if (!empty($keys)): ?>
+                <div style="display:grid; gap:8px;">
+                    <?php foreach ($keys as $k): ?>
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">
+                            <span><code><?= htmlspecialchars($k['key_name']) ?></code> &middot; <?= htmlspecialchars($k['key_value_masked'] ?? ($k['key_value'] ?? '')) ?></span>
+                            <button type="button" class="btn-icon danger delete-key-btn" data-name="<?= htmlspecialchars($k['key_name']) ?>">Delete</button>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <div class="submission-card" style="padding:22px; min-width:0;">
+            <h3 style="margin:0 0 6px; font-size:16px;">Secure Calls (<code>POST /__pd/call/{name}</code>)</h3>
+            <p class="text-muted" style="font-size:13px; margin:0 0 14px;">Proxy frontend requests to external APIs while injecting <code>{{key:NAME}}</code> on the server.</p>
+            <form id="add-call-form" style="display:grid; gap:8px; margin-bottom:14px;">
+                <input type="text" name="call_name" placeholder="Call Name (e.g. send_email)" required style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <input type="url" name="target_url" placeholder="https://api.resend.com/emails" required style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <input type="text" name="auth_header" placeholder="Authorization header (e.g. Bearer {{key:RESEND_API_KEY}})" style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <button type="submit" class="btn-secondary btn-sm" style="justify-self:start;">Save Secure Call</button>
+            </form>
+            <?php if (!empty($calls)): ?>
+                <div style="display:grid; gap:8px;">
+                    <?php foreach ($calls as $c): ?>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">
+                            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><code>/__pd/call/<?= htmlspecialchars($c['call_name']) ?></code> &rarr; <?= htmlspecialchars($c['target_url']) ?></span>
+                            <button type="button" class="btn-icon danger delete-call-btn" data-name="<?= htmlspecialchars($c['call_name']) ?>">Delete</button>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -108,5 +157,57 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
+
+    var pubBtn = document.getElementById('toggle-publish-btn');
+    if (pubBtn) {
+        pubBtn.addEventListener('click', function() {
+            var isPub = pubBtn.getAttribute('data-published') === '1';
+            var action = isPub ? 'unpublish' : 'publish';
+            fetch('/api/sites/' + encodeURIComponent(slug) + '/' + action, { method: 'POST' })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.success) window.location.reload(); });
+        });
+    }
+
+    var keyForm = document.getElementById('add-key-form');
+    if (keyForm) {
+        keyForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            fetch('/api/sites/' + encodeURIComponent(slug) + '/keys', { method: 'POST', body: new FormData(keyForm) })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.success) window.location.reload(); else alert(d.error || 'Failed'); });
+        });
+    }
+    document.querySelectorAll('.delete-key-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            fetch('/api/sites/' + encodeURIComponent(slug) + '/keys/' + encodeURIComponent(btn.getAttribute('data-name')) + '/delete', { method: 'POST' })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.success) window.location.reload(); });
+        });
+    });
+
+    var callForm = document.getElementById('add-call-form');
+    if (callForm) {
+        callForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var fd = new FormData(callForm);
+            var headers = {};
+            var auth = (fd.get('auth_header') || '').trim();
+            if (auth) headers['Authorization'] = auth;
+            fetch('/api/sites/' + encodeURIComponent(slug) + '/calls', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ call_name: fd.get('call_name'), target_url: fd.get('target_url'), method: 'POST', headers: headers })
+            }).then(function(r) { return r.json(); })
+              .then(function(d) { if (d.success) window.location.reload(); else alert(d.error || 'Failed'); });
+        });
+    }
+    document.querySelectorAll('.delete-call-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            fetch('/api/sites/' + encodeURIComponent(slug) + '/calls/' + encodeURIComponent(btn.getAttribute('data-name')) + '/delete', { method: 'POST' })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.success) window.location.reload(); });
+        });
+    });
 });
 </script>

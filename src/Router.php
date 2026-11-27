@@ -144,8 +144,8 @@ class Router {
             return;
         }
 
-        // 2a. CORS Pre-Flight for Forms, Commerce, Site Data & API
-        if (($path === '__pd/form' || $path === '__hh/form' || $path === '__pd/order' || (($parts[0] ?? '') === '__pd' && ($parts[1] ?? '') === 'data') || (!empty($parts) && ($parts[0] === 'f' || $parts[0] === 'api'))) && $method === 'OPTIONS') {
+        // 2a. CORS Pre-Flight for Forms, Commerce, Site Data, Secure Calls & API
+        if (($path === '__pd/form' || $path === '__hh/form' || $path === '__pd/order' || (($parts[0] ?? '') === '__pd' && in_array($parts[1] ?? '', ['data', 'call'], true)) || (!empty($parts) && ($parts[0] === 'f' || $parts[0] === 'api'))) && $method === 'OPTIONS') {
             header('Access-Control-Allow-Origin: *');
             header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
             header('Access-Control-Allow-Headers: Content-Type, Accept, Authorization, X-Requested-With');
@@ -249,6 +249,62 @@ class Router {
             }
         }
 
+        // 2a-2e. Server-Proxied Secure Call Endpoint: POST /__pd/call/{name}
+        if (($parts[0] ?? '') === '__pd' && ($parts[1] ?? '') === 'call' && isset($parts[2]) && $method === 'POST') {
+            header('Access-Control-Allow-Origin: *');
+            $raw = file_get_contents('php://input');
+            $jsonBody = json_decode($raw, true);
+            $data = is_array($jsonBody) ? array_merge($_POST, $jsonBody) : $_POST;
+            if (empty($data['_site']) && !empty($_GET['_site'])) {
+                $data['_site'] = $_GET['_site'];
+            }
+            $site = Forms::resolveSiteFromRequest($data);
+            if (!$site) {
+                json_response(['ok' => false, 'error' => 'Could not determine target site.'], 404);
+                return;
+            }
+            $res = SecretsManager::executeCall((int)$site['id'], $parts[2], $data);
+            json_response($res, $res['status_code'] ?? 200);
+            return;
+        }
+
+        // 2a-2f. URL Importer API: POST /api/import-url
+        if ($path === 'api/import-url' && $method === 'POST') {
+            $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+            $url = (string)($payload['url'] ?? '');
+            $title = isset($payload['title']) && trim((string)$payload['title']) !== '' ? trim((string)$payload['title']) : null;
+            $slug = isset($payload['slug']) && trim((string)$payload['slug']) !== '' ? trim((string)$payload['slug']) : null;
+            $res = UrlImporter::import($url, $title, $slug);
+            json_response($res, ($res['success'] ?? false) ? 200 : 400);
+            return;
+        }
+
+        // 2a-2g. Media Library API: GET/POST /api/media, POST /api/media/{id}/delete
+        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'media') {
+            if (!Auth::check()) {
+                json_response(['success' => false, 'error' => 'Unauthorized'], 401);
+                return;
+            }
+            $uid = Auth::id();
+            if (isset($parts[2]) && ($parts[3] ?? '') === 'delete' && $method === 'POST') {
+                json_response(['success' => MediaManager::delete((int)$parts[2], $uid)]);
+                return;
+            }
+            if ($method === 'GET') {
+                json_response(['success' => true, 'media' => MediaManager::listByUser($uid)]);
+                return;
+            }
+            if ($method === 'POST') {
+                if (empty($_FILES['file'])) {
+                    json_response(['success' => false, 'error' => 'No file provided.'], 400);
+                    return;
+                }
+                $res = MediaManager::upload($uid, $_FILES['file']);
+                json_response($res, $res['success'] ? 200 : 400);
+                return;
+            }
+        }
+
         // 2a-2c. Paystack Webhook Endpoint: POST /__pd/webhook/paystack/{slug}
         if (!empty($parts) && $parts[0] === '__pd' && ($parts[1] ?? '') === 'webhook' && ($parts[2] ?? '') === 'paystack' && isset($parts[3]) && $method === 'POST') {
             $rawBody = file_get_contents('php://input');
@@ -343,8 +399,8 @@ class Router {
             return;
         }
 
-        // 2b-2. Commerce, Domains, Site Data & Settings API: /api/sites/{slug}/(orders|products|store-settings|domains|data|settings)
-        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'sites' && isset($parts[2], $parts[3]) && in_array($parts[3], ['orders', 'products', 'store-settings', 'domains', 'data', 'settings'], true)) {
+        // 2b-2. Commerce, Domains, Site Data, Settings, Unpublish, Keys & Calls API
+        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'sites' && isset($parts[2], $parts[3]) && in_array($parts[3], ['orders', 'products', 'store-settings', 'domains', 'data', 'settings', 'unpublish', 'publish', 'keys', 'calls'], true)) {
             $slug = $parts[2];
             $site = SiteManager::getSite($slug);
             if (!$site) {
@@ -455,6 +511,50 @@ class Router {
                 $ok = SiteManager::updateSiteSettings($siteId, $payload);
                 json_response(['success' => (bool)$ok]);
                 return;
+            }
+
+            if ($resource === 'unpublish' && $method === 'POST') {
+                json_response(['success' => SiteManager::setPublished($siteId, false), 'is_published' => 0]);
+                return;
+            }
+
+            if ($resource === 'publish' && $method === 'POST') {
+                json_response(['success' => SiteManager::setPublished($siteId, true), 'is_published' => 1]);
+                return;
+            }
+
+            if ($resource === 'keys') {
+                if ($method === 'GET') {
+                    json_response(['success' => true, 'keys' => SecretsManager::listKeys($siteId, true)]);
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
+                    json_response(['success' => SecretsManager::deleteKey($siteId, $parts[4])]);
+                    return;
+                }
+                if ($method === 'POST') {
+                    $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                    $res = SecretsManager::setKey($siteId, (string)($payload['key_name'] ?? ''), (string)($payload['key_value'] ?? ''), !isset($payload['is_secret']) || !empty($payload['is_secret']));
+                    json_response($res, $res['success'] ? 200 : 400);
+                    return;
+                }
+            }
+
+            if ($resource === 'calls') {
+                if ($method === 'GET') {
+                    json_response(['success' => true, 'calls' => SecretsManager::listCalls($siteId)]);
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
+                    json_response(['success' => SecretsManager::deleteCall($siteId, $parts[4])]);
+                    return;
+                }
+                if ($method === 'POST') {
+                    $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                    $res = SecretsManager::setCall($siteId, $payload);
+                    json_response($res, $res['success'] ? 200 : 400);
+                    return;
+                }
             }
         }
 
@@ -1427,7 +1527,23 @@ class Router {
             }
             render_view('site_settings', [
                 'site' => $site,
+                'keys' => SecretsManager::listKeys((int)$site['id'], true),
+                'calls' => SecretsManager::listCalls((int)$site['id']),
                 'title' => 'Site Settings — ' . htmlspecialchars($site['title'] ?: $site['slug'])
+            ]);
+            return;
+        }
+
+        // 8b-6. Dashboard Media Library: /dashboard/media
+        if ($path === 'dashboard/media') {
+            if (!Auth::check()) {
+                redirect('login?redirect=dashboard/media');
+                return;
+            }
+            $media = MediaManager::listByUser(Auth::id());
+            render_view('media', [
+                'media' => $media,
+                'title' => 'Media Library — PageDock'
             ]);
             return;
         }
@@ -1808,6 +1924,12 @@ class Router {
         if (!empty($site['is_suspended'])) {
             http_response_code(451);
             echo "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>Site Suspended — PageDock</title><style>body{font-family:sans-serif;background:#0b0f19;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}div{text-align:center;max-width:480px;padding:32px;background:#161d2f;border:1px solid #2d3748;border-radius:12px;}h1{color:#ef4444;font-size:24px;margin-bottom:8px;}p{color:#94a3b8;font-size:14px;line-height:1.6;}</style></head><body><div><h1>Site Suspended</h1><p>This deployment has been suspended by the platform administrator for policy review.</p></div></body></html>";
+            return;
+        }
+
+        if (isset($site['is_published']) && (int)$site['is_published'] === 0) {
+            http_response_code(404);
+            echo "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>Site Unpublished — PageDock</title><style>body{font-family:sans-serif;background:#f4f7f5;color:#0b1411;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}div{text-align:center;max-width:460px;padding:32px;background:#fff;border:1px solid #e1e8e4;border-radius:16px;}h1{font-size:22px;margin:0 0 8px;}p{color:#56625c;font-size:14px;line-height:1.6;margin:0;}</style></head><body><div><h1>Site Unpublished</h1><p>This site is currently offline. The owner can republish it from the PageDock dashboard.</p></div></body></html>";
             return;
         }
 

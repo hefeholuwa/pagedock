@@ -1129,4 +1129,13 @@ class SiteManager {
             $siteId
         ]);
     }
+
+    /**
+     * Publish or unpublish a site without deleting its files or versions.
+     */
+    public static function setPublished(int $siteId, bool $published): bool {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("UPDATE sites SET is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?");
+        return $stmt->execute([$published ? 1 : 0, $siteId]);
+    }
 }

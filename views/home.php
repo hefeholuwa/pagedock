@@ -31,6 +31,10 @@
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
                     <span>Paste</span>
                 </button>
+                <button type="button" class="tab-btn" data-tab="import-tab">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <span>Import URL</span>
+                </button>
                 <button type="button" class="tab-btn" data-tab="cli-tab">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
                     <span>Developers</span>
@@ -77,6 +81,74 @@
                         <a href="<?= url('templates') ?>" class="btn-secondary pdh-btn-lg">Browse templates</a>
                     </div>
                 </div>
+            </div>
+
+            <!-- Tab 2b: Import from URL -->
+            <div id="import-tab" class="tab-content">
+                <form id="import-url-form" class="dropzone" style="text-align:left;">
+                    <div class="pdh-field-row" style="grid-template-columns: 1fr;">
+                        <label class="pdh-field">
+                            <span class="pdh-label">Website URL to import</span>
+                            <input type="url" name="url" id="import-url-input" placeholder="https://example.com" required class="input-text">
+                        </label>
+                    </div>
+                    <div class="pdh-field-row">
+                        <label class="pdh-field">
+                            <span class="pdh-label">Page name (optional)</span>
+                            <input type="text" name="title" id="import-title" placeholder="e.g. Imported Landing" class="input-text">
+                        </label>
+                        <label class="pdh-field">
+                            <span class="pdh-label">Your link</span>
+                            <span class="slug-input-wrapper">
+                                <span class="slug-prefix">/s/</span>
+                                <input type="text" name="slug" id="import-slug" placeholder="imported-site" class="input-slug">
+                            </span>
+                        </label>
+                    </div>
+                    <button type="submit" id="import-submit-btn" class="btn-primary w-full pdh-btn-lg">Import &amp; Publish</button>
+                    <p id="import-status-msg" style="margin:10px 0 0; font-size:13px;"></p>
+                </form>
+                <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    var f = document.getElementById('import-url-form');
+                    var m = document.getElementById('import-status-msg');
+                    var b = document.getElementById('import-submit-btn');
+                    if (f) {
+                        f.addEventListener('submit', function(e) {
+                            e.preventDefault();
+                            b.disabled = true;
+                            b.textContent = 'Importing...';
+                            m.style.color = 'var(--fg-muted)';
+                            m.textContent = 'Fetching page HTML & assets...';
+                            var fd = new FormData(f);
+                            fetch('/api/import-url', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ url: fd.get('url'), title: fd.get('title'), slug: fd.get('slug') })
+                            }).then(function(r) { return r.json(); }).then(function(d) {
+                                b.disabled = false;
+                                b.textContent = 'Import & Publish';
+                                if (d.success) {
+                                    if (typeof handleDeployResponse === 'function') {
+                                        handleDeployResponse(d);
+                                    } else {
+                                        m.style.color = 'var(--accent)';
+                                        m.innerHTML = 'Imported! <a href="' + d.url + '" target="_blank">View Live Site &rarr;</a>';
+                                    }
+                                } else {
+                                    m.style.color = '#dc2626';
+                                    m.textContent = d.error || 'Import failed.';
+                                }
+                            }).catch(function() {
+                                b.disabled = false;
+                                b.textContent = 'Import & Publish';
+                                m.style.color = '#dc2626';
+                                m.textContent = 'Network error.';
+                            });
+                        });
+                    }
+                });
+                </script>
             </div>
 
             <!-- Tab 3: Paste -->

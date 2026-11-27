@@ -78,6 +78,7 @@ class Database {
             seo_og_image TEXT DEFAULT NULL,
             seo_favicon TEXT DEFAULT NULL,
             seo_noindex INTEGER DEFAULT 0,
+            is_published INTEGER DEFAULT 1,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
@@ -247,6 +248,44 @@ class Database {
             FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS idx_site_data_lookup ON site_data_records(site_id, collection, created_at);
+
+        CREATE TABLE IF NOT EXISTS site_keys (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            key_name TEXT NOT NULL,
+            key_value TEXT NOT NULL,
+            is_secret INTEGER DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(site_id, key_name),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS site_secure_calls (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            call_name TEXT NOT NULL,
+            target_url TEXT NOT NULL,
+            method TEXT DEFAULT 'POST',
+            headers_json TEXT DEFAULT '{}',
+            body_template TEXT DEFAULT '',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(site_id, call_name),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS media_files (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            filename TEXT NOT NULL,
+            original_name TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            storage_path TEXT NOT NULL,
+            url_path TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_media_user ON media_files(user_id, created_at);
         ";
 
         self::$instance->exec($sql);
@@ -282,6 +321,7 @@ class Database {
             'seo_og_image' => 'TEXT DEFAULT NULL',
             'seo_favicon' => 'TEXT DEFAULT NULL',
             'seo_noindex' => 'INTEGER DEFAULT 0',
+            'is_published' => 'INTEGER DEFAULT 1',
         ];
         foreach ($siteMigrations as $col => $def) {
             if (!in_array($col, $siteCols)) {
