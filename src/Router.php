@@ -1,6 +1,19 @@
 <?php
 
 class Router {
+    private static function requireAuthJson(): bool {
+        if (!Auth::check()) {
+            json_response([
+                'success' => false,
+                'error' => 'Please create an account or sign in to continue.',
+                'auth_required' => true,
+                'login_url' => url('register')
+            ], 401);
+            return false;
+        }
+        return true;
+    }
+
     public static function handle(): void {
         $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -270,6 +283,7 @@ class Router {
 
         // 2a-2f. URL Importer API: POST /api/import-url
         if ($path === 'api/import-url' && $method === 'POST') {
+            if (!self::requireAuthJson()) return;
             $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
             $url = (string)($payload['url'] ?? '');
             $title = isset($payload['title']) && trim((string)$payload['title']) !== '' ? trim((string)$payload['title']) : null;
@@ -399,8 +413,8 @@ class Router {
             return;
         }
 
-        // 2b-2. Commerce, Domains, Site Data, Settings, Unpublish, Keys & Calls API
-        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'sites' && isset($parts[2], $parts[3]) && in_array($parts[3], ['orders', 'products', 'store-settings', 'domains', 'data', 'settings', 'unpublish', 'publish', 'keys', 'calls'], true)) {
+        // 2b-2. Commerce, Domains, Site Data, Settings, Unpublish, Keys, Calls & Collaborators API
+        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'sites' && isset($parts[2], $parts[3]) && in_array($parts[3], ['orders', 'products', 'store-settings', 'domains', 'data', 'settings', 'unpublish', 'publish', 'keys', 'calls', 'collaborators'], true)) {
             $slug = $parts[2];
             $site = SiteManager::getSite($slug);
             if (!$site) {
@@ -556,6 +570,23 @@ class Router {
                     return;
                 }
             }
+
+            if ($resource === 'collaborators') {
+                if ($method === 'GET') {
+                    json_response(['success' => true, 'collaborators' => SiteManager::listCollaborators($siteId)]);
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
+                    json_response(['success' => SiteManager::removeCollaborator((int)$parts[4], $siteId)]);
+                    return;
+                }
+                if ($method === 'POST') {
+                    $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                    $res = SiteManager::addCollaborator($siteId, (string)($payload['email'] ?? ''), (string)($payload['role'] ?? 'editor'));
+                    json_response($res, $res['success'] ? 200 : 400);
+                    return;
+                }
+            }
         }
 
         // 2c. Delete Form Submission: POST /api/forms/{id}/delete
@@ -682,12 +713,14 @@ class Router {
 
         // 3. API Upload: POST /api/upload
         if ($path === 'api/upload' && $method === 'POST') {
+            if (!self::requireAuthJson()) return;
             self::handleApiUpload();
             return;
         }
 
         // 4. API Paste: POST /api/paste
         if ($path === 'api/paste' && $method === 'POST') {
+            if (!self::requireAuthJson()) return;
             $raw = file_get_contents('php://input');
             $data = json_decode($raw, true) ?: $_POST;
             $html = $data['html'] ?? '';
@@ -700,7 +733,13 @@ class Router {
 
         // 5. API Update Site HTML / Files: POST /api/editor/{slug}
         if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'editor') {
+            if (!self::requireAuthJson()) return;
             $slug = $parts[2] ?? null;
+            $site = $slug ? SiteManager::getSite($slug) : null;
+            if (!$site || !SiteManager::canManage($site)) {
+                json_response(['success' => false, 'error' => 'Unauthorized'], 403);
+                return;
+            }
             $raw = file_get_contents('php://input');
             $data = json_decode($raw, true) ?: $_POST;
 
@@ -1293,6 +1332,7 @@ class Router {
 
         // 6b. API Clone Template to New Site: POST /api/templates/{slug}/use
         if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'templates' && ($parts[3] ?? '') === 'use' && $method === 'POST') {
+            if (!self::requireAuthJson()) return;
             $templateSlug = $parts[2] ?? '';
             $template = Templates::get($templateSlug);
             if (!$template) {
@@ -1343,8 +1383,8 @@ class Router {
                 render_view('404', ['title' => 'Site Not Found']);
                 return;
             }
-            if (!SiteManager::canManage($site)) {
-                redirect('login?redirect=editor/' . $slug);
+            if (!Auth::check() || !SiteManager::canManage($site)) {
+                redirect('register?redirect=editor/' . $slug);
                 return;
             }
             $files = SiteManager::getSiteFileList($slug);
@@ -1529,7 +1569,22 @@ class Router {
                 'site' => $site,
                 'keys' => SecretsManager::listKeys((int)$site['id'], true),
                 'calls' => SecretsManager::listCalls((int)$site['id']),
+                'collaborators' => SiteManager::listCollaborators((int)$site['id']),
                 'title' => 'Site Settings — ' . htmlspecialchars($site['title'] ?: $site['slug'])
+            ]);
+            return;
+        }
+
+        // 8b-5b. Cross-Site Global Inbox: /dashboard/inbox
+        if ($path === 'dashboard/inbox') {
+            if (!Auth::check()) {
+                redirect('login?redirect=dashboard/inbox');
+                return;
+            }
+            $submissions = Forms::getAllUserSubmissions(Auth::id(), 100);
+            render_view('global_inbox', [
+                'submissions' => $submissions,
+                'title' => 'Global Leads Inbox — PageDock'
             ]);
             return;
         }
@@ -1930,6 +1985,12 @@ class Router {
         if (isset($site['is_published']) && (int)$site['is_published'] === 0) {
             http_response_code(404);
             echo "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>Site Unpublished — PageDock</title><style>body{font-family:sans-serif;background:#f4f7f5;color:#0b1411;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}div{text-align:center;max-width:460px;padding:32px;background:#fff;border:1px solid #e1e8e4;border-radius:16px;}h1{font-size:22px;margin:0 0 8px;}p{color:#56625c;font-size:14px;line-height:1.6;margin:0;}</style></head><body><div><h1>Site Unpublished</h1><p>This site is currently offline. The owner can republish it from the PageDock dashboard.</p></div></body></html>";
+            return;
+        }
+
+        if (!empty($site['expires_at']) && strtotime($site['expires_at']) <= time()) {
+            http_response_code(410);
+            echo "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>Link Expired — PageDock</title><style>body{font-family:sans-serif;background:#f4f7f5;color:#0b1411;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}div{text-align:center;max-width:460px;padding:32px;background:#fff;border:1px solid #e1e8e4;border-radius:16px;}h1{font-size:22px;margin:0 0 8px;}p{color:#56625c;font-size:14px;line-height:1.6;margin:0;}</style></head><body><div><h1>Link Expired</h1><p>This temporary PageDock link has expired. The owner can extend or remove its expiry from Site Settings.</p></div></body></html>";
             return;
         }
 
@@ -2650,7 +2711,39 @@ class Router {
             </script>
             ';
 
-            $injectedPayload = $formScript . $commerceScript . $badge . $analyticsBeacon;
+            $consentScript = '';
+            if (!empty($site['cookie_consent'])) {
+                $consentScript = '
+                <!-- PageDock Cookie Consent Banner -->
+                <script>
+                (function(){
+                    function activateConsentedScripts(){
+                        document.querySelectorAll("script[type=\"text/plain\"][data-pd-consent]").forEach(function(s){
+                            var n = document.createElement("script");
+                            if (s.src) n.src = s.src; else n.textContent = s.textContent;
+                            document.head.appendChild(n);
+                            s.remove();
+                        });
+                    }
+                    try {
+                        var st = localStorage.getItem("pd_consent_" + ' . json_encode($site['slug']) . ');
+                        if (st === "accepted") { activateConsentedScripts(); return; }
+                        if (st === "declined") { return; }
+                    } catch(e){}
+                    document.addEventListener("DOMContentLoaded", function(){
+                        var b = document.createElement("div");
+                        b.id = "pd-cookie-banner";
+                        b.style.cssText = "position:fixed;bottom:16px;left:16px;z-index:999998;background:#fff;color:#0b1411;border:1px solid #e1e8e4;border-radius:14px;padding:14px 16px;max-width:340px;box-shadow:0 12px 32px rgba(0,0,0,0.14);font-family:sans-serif;font-size:13px;";
+                        b.innerHTML = "<p style=\"margin:0 0 10px;line-height:1.4;\">This site uses cookies for analytics and essential features.</p><div style=\"display:flex;gap:8px;\"><button type=\"button\" id=\"pd-cc-acc\" style=\"background:#047857;color:#fff;border:0;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer;font-size:12px;\">Accept</button><button type=\"button\" id=\"pd-cc-dec\" style=\"background:#f4f7f5;color:#0b1411;border:1px solid #e1e8e4;border-radius:999px;padding:6px 14px;font-weight:600;cursor:pointer;font-size:12px;\">Decline</button></div>";
+                        document.body.appendChild(b);
+                        document.getElementById("pd-cc-acc").onclick = function(){ try{ localStorage.setItem("pd_consent_" + ' . json_encode($site['slug']) . ', "accepted"); }catch(e){} activateConsentedScripts(); b.remove(); };
+                        document.getElementById("pd-cc-dec").onclick = function(){ try{ localStorage.setItem("pd_consent_" + ' . json_encode($site['slug']) . ', "declined"); }catch(e){} b.remove(); };
+                    });
+                })();
+                </script>';
+            }
+
+            $injectedPayload = $formScript . $commerceScript . $consentScript . $badge . $analyticsBeacon;
 
             if (stripos($content, '</body>') !== false) {
                 $content = str_ireplace('</body>', $injectedPayload . '</body>', $content);

@@ -394,6 +394,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function handleDeployResponse(data) {
         hideDeployStatus();
+        if (data.auth_required) {
+            window.location.href = data.login_url || '/register';
+            return;
+        }
         if (data.success) {
             const successEl = document.getElementById('deploy-success');
             const urlInput = document.getElementById('live-url-input');
@@ -588,6 +592,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'POST'
             });
             const data = await res.json();
+            if (data.auth_required) {
+                window.location.href = data.login_url || '/register';
+                return;
+            }
             if (data.success) {
                 window.location.href = data.url || '/dashboard';
             } else {

@@ -18,6 +18,15 @@
 
         <!-- Main Website Launch Card (all IDs/classes are hooked by app.js) -->
         <div class="deploy-card pdh-card" data-reveal>
+            <?php if (!Auth::check()): ?>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--accent-soft); border:1px solid #bfe3d2; border-radius:12px; padding:10px 14px; margin-bottom:16px; font-size:13px;">
+                    <span style="color:var(--pdh-ink); font-weight:600;">Create a free account to publish, edit, and manage websites.</span>
+                    <span style="display:flex; gap:8px;">
+                        <a href="<?= url('register') ?>" class="btn-sm btn-accent">Sign Up Free</a>
+                        <a href="<?= url('login') ?>" class="btn-sm btn-ghost">Sign In</a>
+                    </span>
+                </div>
+            <?php endif; ?>
             <div class="deploy-tabs pdh-tabs" role="tablist">
                 <button type="button" class="tab-btn active" data-tab="upload-tab">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -128,6 +137,10 @@
                             }).then(function(r) { return r.json(); }).then(function(d) {
                                 b.disabled = false;
                                 b.textContent = 'Import & Publish';
+                                if (d.auth_required) {
+                                    window.location.href = d.login_url || '/register';
+                                    return;
+                                }
                                 if (d.success) {
                                     if (typeof handleDeployResponse === 'function') {
                                         handleDeployResponse(d);

@@ -42,6 +42,19 @@
                         <span>Remove passcode protection (make site public)</span>
                     </label>
                 <?php endif; ?>
+                <label style="display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--fg-muted); margin-top:4px;">Link Auto-Expiry (TTL)
+                    <select name="ttl" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                        <option value=""><?= !empty($site['expires_at']) ? 'Keep current (' . htmlspecialchars($site['expires_at']) . ')' : 'Never expire' ?></option>
+                        <option value="never">Never expire</option>
+                        <option value="1d">1 day from now</option>
+                        <option value="7d">7 days from now</option>
+                        <option value="30d">30 days from now</option>
+                    </select>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; margin-top:4px;">
+                    <input type="checkbox" name="cookie_consent" value="1" <?= !empty($site['cookie_consent']) ? 'checked' : '' ?>>
+                    <span>Show Cookie Consent Banner (holds <code>data-pd-consent</code> scripts)</span>
+                </label>
             </div>
         </div>
 
@@ -116,6 +129,29 @@
                 </div>
             <?php endif; ?>
         </div>
+        <div class="submission-card" style="padding:22px; min-width:0;">
+            <h3 style="margin:0 0 6px; font-size:16px;">Team Collaborators</h3>
+            <p class="text-muted" style="font-size:13px; margin:0 0 14px;">Invite teammates by email to manage and edit this site.</p>
+            <form id="add-collab-form" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                <input type="email" name="email" placeholder="teammate@example.com" required style="flex:1; min-width:160px; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <select name="role" style="padding:9px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                    <option value="editor">Editor</option>
+                    <option value="admin">Admin</option>
+                    <option value="viewer">Viewer</option>
+                </select>
+                <button type="submit" class="btn-secondary btn-sm">Invite</button>
+            </form>
+            <?php if (!empty($collaborators)): ?>
+                <div style="display:grid; gap:8px;">
+                    <?php foreach ($collaborators as $col): ?>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">
+                            <span><?= htmlspecialchars($col['email']) ?> &middot; <strong><?= htmlspecialchars(strtoupper($col['role'])) ?></strong></span>
+                            <button type="button" class="btn-icon danger delete-collab-btn" data-id="<?= (int)$col['id'] ?>">Remove</button>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 </div>
 
@@ -137,8 +173,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 seo_description: fd.get('seo_description') || '',
                 seo_og_image: fd.get('seo_og_image') || '',
                 seo_favicon: fd.get('seo_favicon') || '',
-                seo_noindex: form.querySelector('[name="seo_noindex"]')?.checked ? 1 : 0
+                seo_noindex: form.querySelector('[name="seo_noindex"]')?.checked ? 1 : 0,
+                cookie_consent: form.querySelector('[name="cookie_consent"]')?.checked ? 1 : 0
             };
+            var ttlVal = fd.get('ttl');
+            if (ttlVal) payload.ttl = ttlVal;
             fetch('/api/sites/' + encodeURIComponent(slug) + '/settings', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -205,6 +244,23 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.delete-call-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
             fetch('/api/sites/' + encodeURIComponent(slug) + '/calls/' + encodeURIComponent(btn.getAttribute('data-name')) + '/delete', { method: 'POST' })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.success) window.location.reload(); });
+        });
+    });
+
+    var collabForm = document.getElementById('add-collab-form');
+    if (collabForm) {
+        collabForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            fetch('/api/sites/' + encodeURIComponent(slug) + '/collaborators', { method: 'POST', body: new FormData(collabForm) })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.success) window.location.reload(); else alert(d.error || 'Failed'); });
+        });
+    }
+    document.querySelectorAll('.delete-collab-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            fetch('/api/sites/' + encodeURIComponent(slug) + '/collaborators/' + btn.getAttribute('data-id') + '/delete', { method: 'POST' })
                 .then(function(r) { return r.json(); })
                 .then(function(d) { if (d.success) window.location.reload(); });
         });

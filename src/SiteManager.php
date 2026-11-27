@@ -784,6 +784,18 @@ class SiteManager {
             return true;
         }
 
+        if ($userId) {
+            $db = Database::getConnection();
+            $uStmt = $db->prepare("SELECT email FROM users WHERE id = ?");
+            $uStmt->execute([$userId]);
+            $uEmail = strtolower((string)($uStmt->fetchColumn() ?: ''));
+            $cStmt = $db->prepare("SELECT role FROM site_collaborators WHERE site_id = ? AND (user_id = ? OR LOWER(email) = ?) LIMIT 1");
+            $cStmt->execute([(int)$site['id'], $userId, $uEmail]);
+            if ($cStmt->fetch()) {
+                return true;
+            }
+        }
+
         $sessionTokens = $_SESSION['guest_claim_tokens'] ?? [];
         if (in_array($site['claim_token'], $sessionTokens, true)) {
             return true;
@@ -813,8 +825,11 @@ class SiteManager {
         ";
 
         if ($userId) {
-            $stmt = $db->prepare($selectSql . " WHERE s.user_id = ? ORDER BY s.created_at DESC");
-            $stmt->execute([$userId]);
+            $uStmt = $db->prepare("SELECT email FROM users WHERE id = ?");
+            $uStmt->execute([$userId]);
+            $uEmail = strtolower((string)($uStmt->fetchColumn() ?: ''));
+            $stmt = $db->prepare($selectSql . " WHERE s.user_id = ? OR EXISTS (SELECT 1 FROM site_collaborators c WHERE c.site_id = s.id AND (c.user_id = ? OR LOWER(c.email) = ?)) ORDER BY s.created_at DESC");
+            $stmt->execute([$userId, $userId, $uEmail]);
             return $stmt->fetchAll();
         }
 
@@ -1098,7 +1113,7 @@ class SiteManager {
      */
     public static function updateSiteSettings(int $siteId, array $data): bool {
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT passcode_hash, seo_title, seo_description, seo_og_image, seo_favicon, seo_noindex FROM sites WHERE id = ?");
+        $stmt = $db->prepare("SELECT passcode_hash, seo_title, seo_description, seo_og_image, seo_favicon, seo_noindex, cookie_consent, expires_at FROM sites WHERE id = ?");
         $stmt->execute([$siteId]);
         $existing = $stmt->fetch();
         if (!$existing) {
@@ -1117,8 +1132,20 @@ class SiteManager {
         $seoOg = array_key_exists('seo_og_image', $data) ? trim((string)$data['seo_og_image']) : ($existing['seo_og_image'] ?? '');
         $seoFav = array_key_exists('seo_favicon', $data) ? trim((string)$data['seo_favicon']) : ($existing['seo_favicon'] ?? '');
         $seoNoindex = isset($data['seo_noindex']) ? ((int)!empty($data['seo_noindex']) && $data['seo_noindex'] !== '0' ? 1 : 0) : (int)($existing['seo_noindex'] ?? 0);
+        $cookieConsent = isset($data['cookie_consent']) ? ((int)!empty($data['cookie_consent']) && $data['cookie_consent'] !== '0' ? 1 : 0) : (int)($existing['cookie_consent'] ?? 0);
 
-        $upd = $db->prepare("UPDATE sites SET passcode_hash = ?, seo_title = ?, seo_description = ?, seo_og_image = ?, seo_favicon = ?, seo_noindex = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?");
+        $expiresAt = $existing['expires_at'] ?? null;
+        if (array_key_exists('ttl', $data)) {
+            $ttl = trim((string)$data['ttl']);
+            if ($ttl === 'never' || $ttl === '' || $ttl === '0') {
+                $expiresAt = null;
+            } elseif (in_array($ttl, ['1', '7', '30', '1d', '7d', '30d'], true)) {
+                $days = (int)rtrim($ttl, 'd');
+                $expiresAt = date('Y-m-d H:i:s', time() + $days * 86400);
+            }
+        }
+
+        $upd = $db->prepare("UPDATE sites SET passcode_hash = ?, seo_title = ?, seo_description = ?, seo_og_image = ?, seo_favicon = ?, seo_noindex = ?, cookie_consent = ?, expires_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?");
         return $upd->execute([
             $passcodeHash,
             $seoTitle !== '' ? $seoTitle : null,
@@ -1126,8 +1153,48 @@ class SiteManager {
             $seoOg !== '' ? $seoOg : null,
             $seoFav !== '' ? $seoFav : null,
             $seoNoindex,
+            $cookieConsent,
+            $expiresAt,
             $siteId
         ]);
+    }
+
+    public static function listCollaborators(int $siteId): array {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT * FROM site_collaborators WHERE site_id = ? ORDER BY created_at DESC");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll();
+    }
+
+    public static function addCollaborator(int $siteId, string $rawEmail, string $role = 'editor'): array {
+        $email = strtolower(trim($rawEmail));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'error' => 'Please enter a valid collaborator email address.'];
+        }
+        $role = in_array($role, ['admin', 'editor', 'viewer'], true) ? $role : 'editor';
+
+        $db = Database::getConnection();
+        $uStmt = $db->prepare("SELECT id FROM users WHERE LOWER(email) = ?");
+        $uStmt->execute([$email]);
+        $uid = $uStmt->fetchColumn() ?: null;
+
+        $check = $db->prepare("SELECT id FROM site_collaborators WHERE site_id = ? AND LOWER(email) = ?");
+        $check->execute([$siteId, $email]);
+        if ($row = $check->fetch()) {
+            $upd = $db->prepare("UPDATE site_collaborators SET role = ?, user_id = COALESCE(?, user_id) WHERE id = ?");
+            $upd->execute([$role, $uid, $row['id']]);
+            return ['success' => true, 'id' => (int)$row['id'], 'email' => $email, 'role' => $role];
+        }
+
+        $ins = $db->prepare("INSERT INTO site_collaborators (site_id, email, user_id, role) VALUES (?, ?, ?, ?)");
+        $ins->execute([$siteId, $email, $uid, $role]);
+        return ['success' => true, 'id' => (int)$db->lastInsertId(), 'email' => $email, 'role' => $role];
+    }
+
+    public static function removeCollaborator(int $id, int $siteId): bool {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("DELETE FROM site_collaborators WHERE id = ? AND site_id = ?");
+        return $stmt->execute([$id, $siteId]);
     }
 
     /**

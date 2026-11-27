@@ -366,6 +366,32 @@ class Forms {
             ];
         }
 
+        // Handle optional file attachments on form submission
+        if (!empty($_FILES)) {
+            $savedFiles = [];
+            $allowedExts = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf', 'txt', 'csv', 'doc', 'docx'];
+            $uploadDir = PUBLIC_DIR . '/uploads/forms/' . (int)$site['id'];
+            foreach ($_FILES as $fInfo) {
+                if (empty($fInfo['tmp_name']) || !is_string($fInfo['tmp_name']) || !file_exists($fInfo['tmp_name'])) continue;
+                if (count($savedFiles) >= 3) break;
+                $size = (int)($fInfo['size'] ?? filesize($fInfo['tmp_name']));
+                if ($size <= 0 || $size > 5242880) continue;
+                $orig = basename((string)($fInfo['name'] ?? 'attachment'));
+                $ext = strtolower(pathinfo($orig, PATHINFO_EXTENSION));
+                if (!in_array($ext, $allowedExts, true)) continue;
+                if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
+                $fname = substr(bin2hex(random_bytes(6)), 0, 12) . '.' . $ext;
+                $dest = $uploadDir . '/' . $fname;
+                $ok = is_uploaded_file($fInfo['tmp_name']) ? move_uploaded_file($fInfo['tmp_name'], $dest) : copy($fInfo['tmp_name'], $dest);
+                if ($ok) {
+                    $savedFiles[] = url('uploads/forms/' . (int)$site['id'] . '/' . $fname);
+                }
+            }
+            if (!empty($savedFiles)) {
+                $cleanedData['_attachments'] = $savedFiles;
+            }
+        }
+
         $ua = $_SERVER['HTTP_USER_AGENT'] ?? null;
         $json = json_encode($cleanedData, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
@@ -539,5 +565,31 @@ class Forms {
         }
         $stmt = $db->prepare($sql);
         return $stmt->execute($params);
+    }
+
+    /**
+     * Cross-site Global Inbox: fetch recent valid submissions across all sites managed by a user.
+     */
+    public static function getAllUserSubmissions(int $userId, int $limit = 100): array {
+        $db = Database::getConnection();
+        $uStmt = $db->prepare("SELECT email FROM users WHERE id = ?");
+        $uStmt->execute([$userId]);
+        $uEmail = strtolower((string)($uStmt->fetchColumn() ?: ''));
+
+        $sql = "
+            SELECT f.*, s.slug as site_slug, s.title as site_title
+            FROM form_submissions f
+            JOIN sites s ON s.id = f.site_id
+            WHERE f.is_spam = 0
+              AND (s.user_id = ? OR EXISTS (SELECT 1 FROM site_collaborators c WHERE c.site_id = s.id AND (c.user_id = ? OR LOWER(c.email) = ?)))
+            ORDER BY f.created_at DESC
+            LIMIT " . max(1, min(250, $limit));
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$userId, $userId, $uEmail]);
+        $rows = $stmt->fetchAll();
+        foreach ($rows as &$row) {
+            $row['data'] = json_decode($row['data_json'], true) ?: [];
+        }
+        return $rows;
     }
 }

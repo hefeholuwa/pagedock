@@ -79,6 +79,7 @@ class Database {
             seo_favicon TEXT DEFAULT NULL,
             seo_noindex INTEGER DEFAULT 0,
             is_published INTEGER DEFAULT 1,
+            cookie_consent INTEGER DEFAULT 0,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
@@ -286,6 +287,19 @@ class Database {
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS idx_media_user ON media_files(user_id, created_at);
+
+        CREATE TABLE IF NOT EXISTS site_collaborators (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            email TEXT NOT NULL,
+            user_id INTEGER DEFAULT NULL,
+            role TEXT DEFAULT 'editor',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(site_id, email),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_collab_site ON site_collaborators(site_id);
+        CREATE INDEX IF NOT EXISTS idx_collab_email ON site_collaborators(email);
         ";
 
         self::$instance->exec($sql);
@@ -322,6 +336,7 @@ class Database {
             'seo_favicon' => 'TEXT DEFAULT NULL',
             'seo_noindex' => 'INTEGER DEFAULT 0',
             'is_published' => 'INTEGER DEFAULT 1',
+            'cookie_consent' => 'INTEGER DEFAULT 0',
         ];
         foreach ($siteMigrations as $col => $def) {
             if (!in_array($col, $siteCols)) {

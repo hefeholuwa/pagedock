@@ -459,10 +459,13 @@ class Commerce {
             'data' => $payload,
         ], JSON_UNESCAPED_UNICODE);
 
+        $sigSecret = $settings['paystack_secret_key'] ?: ($payload['site_slug'] ?? (string)$siteId);
+        $signature = 'sha256=' . hash_hmac('sha256', $body, $sigSecret);
+
         $ctx = stream_context_create([
             'http' => [
                 'method' => 'POST',
-                'header' => "Content-Type: application/json\r\nX-PageDock-Event: {$event}\r\n",
+                'header' => "Content-Type: application/json\r\nX-PageDock-Event: {$event}\r\nX-PageDock-Signature: {$signature}\r\n",
                 'content' => $body,
                 'timeout' => 1.5,
                 'ignore_errors' => true,
