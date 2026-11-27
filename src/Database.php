@@ -167,6 +167,54 @@ class Database {
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
+
+        CREATE TABLE IF NOT EXISTS store_settings (
+            site_id INTEGER PRIMARY KEY,
+            currency TEXT DEFAULT 'NGN',
+            whatsapp_number TEXT DEFAULT '',
+            paystack_public_key TEXT DEFAULT '',
+            paystack_secret_key TEXT DEFAULT '',
+            stripe_publishable_key TEXT DEFAULT '',
+            stripe_secret_key TEXT DEFAULT '',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            sku TEXT NOT NULL,
+            name TEXT NOT NULL,
+            price_cents INTEGER NOT NULL DEFAULT 0,
+            stock INTEGER DEFAULT -1,
+            active INTEGER DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(site_id, sku),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_products_site ON products(site_id);
+
+        CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            order_code TEXT UNIQUE NOT NULL,
+            customer_name TEXT NOT NULL,
+            customer_email TEXT DEFAULT '',
+            customer_phone TEXT DEFAULT '',
+            shipping_address TEXT DEFAULT '',
+            items_json TEXT NOT NULL,
+            total_cents INTEGER NOT NULL DEFAULT 0,
+            currency TEXT DEFAULT 'NGN',
+            payment_provider TEXT DEFAULT 'manual',
+            payment_ref TEXT DEFAULT NULL,
+            payment_status TEXT DEFAULT 'pending',
+            fulfillment_status TEXT DEFAULT 'unfulfilled',
+            ip_address TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_orders_site ON orders(site_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
         ";
 
         self::$instance->exec($sql);
@@ -416,6 +464,53 @@ class Database {
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             INDEX idx_oauth_codes_hash (code_hash),
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+        CREATE TABLE IF NOT EXISTS store_settings (
+            site_id INT PRIMARY KEY,
+            currency VARCHAR(10) DEFAULT 'NGN',
+            whatsapp_number VARCHAR(32) DEFAULT '',
+            paystack_public_key VARCHAR(255) DEFAULT '',
+            paystack_secret_key VARCHAR(255) DEFAULT '',
+            stripe_publishable_key VARCHAR(255) DEFAULT '',
+            stripe_secret_key VARCHAR(255) DEFAULT '',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+        CREATE TABLE IF NOT EXISTS products (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            site_id INT NOT NULL,
+            sku VARCHAR(128) NOT NULL,
+            name VARCHAR(255) NOT NULL,
+            price_cents BIGINT NOT NULL DEFAULT 0,
+            stock INT DEFAULT -1,
+            active TINYINT DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uniq_site_sku (site_id, sku),
+            INDEX idx_products_site (site_id),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+        CREATE TABLE IF NOT EXISTS orders (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            site_id INT NOT NULL,
+            order_code VARCHAR(32) UNIQUE NOT NULL,
+            customer_name VARCHAR(255) NOT NULL,
+            customer_email VARCHAR(255) DEFAULT '',
+            customer_phone VARCHAR(64) DEFAULT '',
+            shipping_address TEXT,
+            items_json MEDIUMTEXT NOT NULL,
+            total_cents BIGINT NOT NULL DEFAULT 0,
+            currency VARCHAR(10) DEFAULT 'NGN',
+            payment_provider VARCHAR(32) DEFAULT 'manual',
+            payment_ref VARCHAR(255) DEFAULT NULL,
+            payment_status VARCHAR(32) DEFAULT 'pending',
+            fulfillment_status VARCHAR(32) DEFAULT 'unfulfilled',
+            ip_address VARCHAR(45),
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_orders_site (site_id, created_at),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         ";
 

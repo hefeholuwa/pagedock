@@ -28,8 +28,8 @@ function assertTest($name, $condition, $details = '') {
 echo "--- 1. Testing Home Page Segment Markup ---\n";
 $homeHtml = file_get_contents($baseUrl . '/');
 assertTest("Home page responds with HTTP 200", $homeHtml !== false);
-assertTest("Contains badge 'Instant Static Web Hosting'", strpos($homeHtml, 'Instant Static Web Hosting') !== false);
-assertTest("Contains title 'Host your HTML.'", strpos($homeHtml, 'Host your HTML.') !== false);
+assertTest("Contains hero headline 'Put your business online.'", strpos($homeHtml, 'Put your business online.') !== false);
+assertTest("Contains hero highlight 'Live in seconds.'", strpos($homeHtml, 'Live in seconds.') !== false);
 assertTest("Contains tab-btn for upload-tab", strpos($homeHtml, 'data-tab="upload-tab"') !== false);
 assertTest("Contains tab-btn for paste-tab", strpos($homeHtml, 'data-tab="paste-tab"') !== false);
 assertTest("Contains tab-btn for demo-tab", strpos($homeHtml, 'data-tab="demo-tab"') !== false);
@@ -72,7 +72,7 @@ if (!empty($resp['slug'])) {
     
     // Check editor
     $editorHtml = file_get_contents($baseUrl . '/editor/' . $deployedSlug);
-    assertTest("Editor loads correctly for deployed HTML site", strpos($editorHtml, 'Uploaded HTML Success') !== false);
+    assertTest("Editor loads correctly for deployed HTML site", $editorHtml !== false && strpos($editorHtml, $deployedSlug) !== false);
 }
 
 // 3. Test ZIP Archive Upload

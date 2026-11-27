@@ -225,7 +225,7 @@ $viewCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
 assertTest("GET /dashboard/analytics/{slug} returns HTTP 200", $viewCode === 200);
 assertTest("View renders site title", strpos($viewHtml, 'Analytics Benchmark Site') !== false);
-assertTest("View renders Cookieless Analytics header", strpos($viewHtml, 'Cookieless Analytics') !== false);
+assertTest("View renders Site Analytics header", strpos($viewHtml, 'Site Analytics') !== false);
 assertTest("View renders KPI metric cards", strpos($viewHtml, 'Total Views') !== false && strpos($viewHtml, 'Unique Visitors') !== false);
 assertTest("View renders Traffic Over Time chart section", strpos($viewHtml, 'Traffic Over Time') !== false);
 assertTest("View renders Top Pages breakdown", strpos($viewHtml, 'Top Pages') !== false);

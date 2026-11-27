@@ -336,7 +336,7 @@ body.page-home {
 .page-home .pdh-window .preview-ssl-icon { color: #047857; }
 .page-home .pdh-window .preview-device-badge { color: #56625c; background: #f4f7f5; border-color: #e1e8e4; }
 .page-home .pdh-window .mock-browser-canvas { background: #ffffff; border-color: #e1e8e4; color: #0b1411; }
-.page-home .pdh-window .mock-navbar { border-bottom-color: #e1e8e4; }
+.page-home .pdh-window .mock-navbar { background: #ffffff; border-bottom-color: #e1e8e4; }
 .page-home .pdh-window .mock-nav-brand { color: #0b1411; }
 .page-home .pdh-window .mock-brand-dot { background: #047857; }
 .page-home .pdh-window .mock-nav-pill { background: #e8f5ef; color: #065f46; border-color: #bfe3d2; }

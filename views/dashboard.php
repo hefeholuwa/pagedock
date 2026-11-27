@@ -545,6 +545,10 @@ $detectAiClient = function(string $tokenName, string $prefix): array {
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                                 <span>Leads<?= $hasForms ? ' (' . (int)$site['forms_count'] . ')' : '' ?></span>
                             </a>
+                            <a href="<?= url('dashboard/orders/' . $site['slug']) ?>" class="btn-action btn-action-orders" title="View Store Orders &amp; Products">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                                <span>Orders<?= !empty($site['orders_count']) ? ' (' . (int)$site['orders_count'] . ')' : '' ?></span>
+                            </a>
                             <button type="button" class="btn-action btn-action-delete delete-site-btn" data-slug="<?= htmlspecialchars($site['slug']) ?>" title="Delete Site">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                 <span>Delete</span>
@@ -648,6 +652,7 @@ $detectAiClient = function(string $tokenName, string $prefix): array {
                                     <a href="<?= url('s/' . $site['slug']) ?>" target="_blank" class="btn-table-action accent" title="View Live Website">View</a>
                                     <a href="<?= url('dashboard/analytics/' . $site['slug']) ?>" class="btn-table-action" title="Metrics">Analytics</a>
                                     <a href="<?= url('dashboard/forms/' . $site['slug']) ?>" class="btn-table-action" title="Leads">Leads</a>
+                                    <a href="<?= url('dashboard/orders/' . $site['slug']) ?>" class="btn-table-action" title="Orders">Orders</a>
                                     <button type="button" class="btn-table-action danger delete-site-btn" data-slug="<?= htmlspecialchars($site['slug']) ?>" title="Delete Site">
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                     </button>

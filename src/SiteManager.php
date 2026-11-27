@@ -807,7 +807,8 @@ class SiteManager {
         $selectSql = "
             SELECT s.*, 
                    (SELECT COUNT(*) FROM form_submissions WHERE site_id = s.id AND is_spam = 0) as forms_count,
-                   (SELECT COUNT(*) FROM form_submissions WHERE site_id = s.id AND is_spam = 1) as spam_count
+                   (SELECT COUNT(*) FROM form_submissions WHERE site_id = s.id AND is_spam = 1) as spam_count,
+                   (SELECT COUNT(*) FROM orders WHERE site_id = s.id) as orders_count
             FROM sites s
         ";
 

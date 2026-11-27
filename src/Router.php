@@ -134,8 +134,8 @@ class Router {
             return;
         }
 
-        // 2a. CORS Pre-Flight for Forms & API
-        if (($path === '__pd/form' || $path === '__hh/form' || (!empty($parts) && ($parts[0] === 'f' || $parts[0] === 'api'))) && $method === 'OPTIONS') {
+        // 2a. CORS Pre-Flight for Forms, Commerce & API
+        if (($path === '__pd/form' || $path === '__hh/form' || $path === '__pd/order' || (!empty($parts) && ($parts[0] === 'f' || $parts[0] === 'api'))) && $method === 'OPTIONS') {
             header('Access-Control-Allow-Origin: *');
             header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
             header('Access-Control-Allow-Headers: Content-Type, Accept, Authorization, X-Requested-With');
@@ -184,6 +184,33 @@ class Router {
         if (($path === '__pd/form' || $path === '__hh/form') && $method === 'POST') {
             header('Access-Control-Allow-Origin: *');
             self::handleUniversalForm();
+            return;
+        }
+
+        // 2a-2b. Universal Commerce Order Endpoint: POST /__pd/order
+        if ($path === '__pd/order' && $method === 'POST') {
+            header('Access-Control-Allow-Origin: *');
+            $data = $_POST;
+            if (empty($data)) {
+                $raw = file_get_contents('php://input');
+                $data = json_decode($raw, true) ?: [];
+            }
+            $site = Commerce::resolveSiteFromRequest($data);
+            if (!$site) {
+                json_response(['success' => false, 'ok' => false, 'error' => 'Could not determine target PageDock store.'], 404);
+                return;
+            }
+            $res = Commerce::createOrder($site['slug'], $data);
+            json_response($res, $res['status_code'] ?? ($res['success'] ? 200 : 400));
+            return;
+        }
+
+        // 2a-2c. Paystack Webhook Endpoint: POST /__pd/webhook/paystack/{slug}
+        if (!empty($parts) && $parts[0] === '__pd' && ($parts[1] ?? '') === 'webhook' && ($parts[2] ?? '') === 'paystack' && isset($parts[3]) && $method === 'POST') {
+            $rawBody = file_get_contents('php://input');
+            $sig = $_SERVER['HTTP_X_PAYSTACK_SIGNATURE'] ?? '';
+            $res = Commerce::handlePaystackWebhook($parts[3], $rawBody, $sig);
+            json_response($res, $res['status_code'] ?? 200);
             return;
         }
 
@@ -270,6 +297,76 @@ class Router {
             header('Content-Disposition: attachment; filename="form-submissions-' . $slug . '.csv"');
             echo $csv;
             return;
+        }
+
+        // 2b-2. Commerce Orders, Products & Store Settings API: /api/sites/{slug}/(orders|products|store-settings)
+        if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'sites' && isset($parts[2], $parts[3]) && in_array($parts[3], ['orders', 'products', 'store-settings'], true)) {
+            $slug = $parts[2];
+            $site = SiteManager::getSite($slug);
+            if (!$site) {
+                json_response(['success' => false, 'error' => 'Site not found'], 404);
+                return;
+            }
+            if (!SiteManager::canManage($site)) {
+                json_response(['success' => false, 'error' => 'Unauthorized'], 403);
+                return;
+            }
+            $siteId = (int)$site['id'];
+            $resource = $parts[3];
+
+            if ($resource === 'orders') {
+                if (($parts[4] ?? '') === 'export' && $method === 'GET') {
+                    $csv = Commerce::exportCsv($siteId);
+                    header('Content-Type: text/csv; charset=utf-8');
+                    header('Content-Disposition: attachment; filename="orders-' . $slug . '.csv"');
+                    echo $csv;
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'status' && $method === 'POST') {
+                    $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                    $ok = Commerce::updateOrderStatus((int)$parts[4], $siteId, $payload['payment_status'] ?? null, $payload['fulfillment_status'] ?? null);
+                    json_response(['success' => (bool)$ok]);
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
+                    $ok = Commerce::deleteOrder((int)$parts[4], $siteId);
+                    json_response(['success' => (bool)$ok]);
+                    return;
+                }
+                if ($method === 'GET') {
+                    json_response([
+                        'success' => true,
+                        'site' => $slug,
+                        'stats' => Commerce::getOrderStats($siteId),
+                        'orders' => Commerce::getOrders($siteId, $_GET['status'] ?? null),
+                    ]);
+                    return;
+                }
+            }
+
+            if ($resource === 'products') {
+                if ($method === 'GET') {
+                    json_response(['success' => true, 'products' => Commerce::getProducts($siteId)]);
+                    return;
+                }
+                if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
+                    json_response(['success' => Commerce::deleteProduct((int)$parts[4], $siteId)]);
+                    return;
+                }
+                if ($method === 'POST') {
+                    $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                    $res = Commerce::saveProduct($siteId, $payload);
+                    json_response($res, ($res['ok'] ?? false) ? 200 : 400);
+                    return;
+                }
+            }
+
+            if ($resource === 'store-settings' && $method === 'POST') {
+                $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                $ok = Commerce::saveSettings($siteId, $payload);
+                json_response(['success' => (bool)$ok]);
+                return;
+            }
         }
 
         // 2c. Delete Form Submission: POST /api/forms/{id}/delete
@@ -1126,6 +1223,41 @@ class Router {
             return;
         }
 
+        // 8b-2. Dashboard Orders & Store Inbox: /dashboard/orders/{slug}
+        if (!empty($parts) && $parts[0] === 'dashboard' && ($parts[1] ?? '') === 'orders') {
+            $slug = $parts[2] ?? null;
+            $site = $slug ? SiteManager::getSite($slug) : null;
+            if (!$site) {
+                render_view('404', ['title' => 'Site Not Found']);
+                return;
+            }
+            if (!Auth::check() && !isset($_GET['token']) && empty(Auth::getActiveGuestTokens())) {
+                redirect('login?redirect=' . urlencode('dashboard/orders/' . $slug));
+                return;
+            }
+            if (!SiteManager::canManage($site)) {
+                http_response_code(403);
+                render_view('404', ['title' => 'Forbidden — Unauthorized']);
+                return;
+            }
+            $filter = $_GET['status'] ?? null;
+            $orders = Commerce::getOrders((int)$site['id'], $filter);
+            $stats = Commerce::getOrderStats((int)$site['id']);
+            $products = Commerce::getProducts((int)$site['id'], false);
+            $settings = Commerce::getSettings((int)$site['id'], true);
+
+            render_view('orders_inbox', [
+                'site' => $site,
+                'orders' => $orders,
+                'stats' => $stats,
+                'products' => $products,
+                'settings' => $settings,
+                'filter' => $filter,
+                'title' => 'Orders & Store — ' . htmlspecialchars($site['title'] ?: $site['slug'])
+            ]);
+            return;
+        }
+
         // 8c. Dashboard Site Analytics: /dashboard/analytics/{slug}
         if (!empty($parts) && $parts[0] === 'dashboard' && ($parts[1] ?? '') === 'analytics') {
             $slug = $parts[2] ?? null;
@@ -1850,7 +1982,17 @@ class Router {
                 <script>
                 (function(){
                     document.addEventListener("DOMContentLoaded", function(){
-                        var forms = document.querySelectorAll("form[action*=\"/__pd/form\"], form[action*=\"/__hh/form\"], form[action*=\"/f/\"], form[action*=\"/api/forms\"], form[data-pd-form]");
+                        var allForms = document.querySelectorAll("form");
+                        var forms = Array.prototype.filter.call(allForms, function(f){
+                            if (f.hasAttribute("data-pd-ignore")) return false;
+                            var rawAction = (f.getAttribute("action") || "").trim();
+                            var isPd = rawAction.indexOf("/__pd/form") !== -1 || rawAction.indexOf("/__hh/form") !== -1 || rawAction.indexOf("/f/") !== -1 || rawAction.indexOf("/api/forms") !== -1 || f.hasAttribute("data-pd-form");
+                            if (isPd) return true;
+                            var method = (f.getAttribute("method") || "").trim().toLowerCase();
+                            var role = (f.getAttribute("role") || "").trim().toLowerCase();
+                            if (method === "get" || role === "search" || f.hasAttribute("onsubmit")) return false;
+                            return rawAction === "" || rawAction === "#" || rawAction.charAt(0) === "#";
+                        });
                         forms.forEach(function(f){
                             if (!f.querySelector("input[name=\"_pd_hp\"]")) {
                                 var hp = document.createElement("div");
@@ -1882,7 +2024,9 @@ class Router {
                                 msg.removeAttribute("data-state");
                                 msg.textContent = "Sending...";
                                 var fd = new FormData(f);
-                                var targetAction = f.getAttribute("action") || "' . url('__pd/form') . '";
+                                var rawAction = (f.getAttribute("action") || "").trim();
+                                var isPdEndpoint = rawAction.indexOf("/__pd/form") !== -1 || rawAction.indexOf("/__hh/form") !== -1 || rawAction.indexOf("/f/") !== -1 || rawAction.indexOf("/api/forms") !== -1;
+                                var targetAction = isPdEndpoint ? rawAction : "' . url('__pd/form') . '";
                                 fetch(targetAction, {
                                     method: "POST",
                                     headers: { "Accept": "application/json" },
@@ -1914,6 +2058,117 @@ class Router {
                 })();
                 </script>
                 ';
+            }
+
+            $commerceScript = '';
+            if (stripos($content, 'data-pd-buy') !== false || stripos($content, 'data-pd-add') !== false || stripos($content, 'data-pd-cart') !== false || stripos($content, '__pd/order') !== false) {
+                $storeSettings = Commerce::getSettings((int)$site['id'], false);
+                $storeCurrency = htmlspecialchars($storeSettings['currency'] ?? 'NGN', ENT_QUOTES);
+                $orderEndpoint = htmlspecialchars(url('__pd/order'), ENT_QUOTES);
+                $slugEsc = htmlspecialchars((string)($site['slug'] ?? ''), ENT_QUOTES);
+                $commerceScript = '
+                <!-- PageDock Zero-Backend Commerce Helper -->
+                <script>
+                (function(){
+                    var SLUG = "' . $slugEsc . '";
+                    var CURRENCY = "' . $storeCurrency . '";
+                    var ORDER_URL = "' . $orderEndpoint . '";
+                    var KEY = "pd_cart_" + SLUG;
+                    function loadCart(){ try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e){ return []; } }
+                    function saveCart(c){ try { localStorage.setItem(KEY, JSON.stringify(c)); } catch(e){} renderPill(); }
+                    function addItem(item){
+                        var c = loadCart();
+                        var found = c.find(function(x){ return x.name === item.name && (x.sku || "") === (item.sku || ""); });
+                        if (found) found.qty += (item.qty || 1); else c.push({ sku: item.sku || "", name: item.name, price: Number(item.price || 0), qty: item.qty || 1 });
+                        saveCart(c);
+                    }
+                    var pill = null, modal = null;
+                    function renderPill(){
+                        var c = loadCart();
+                        var count = c.reduce(function(s,x){ return s + x.qty; }, 0);
+                        if (!pill) {
+                            pill = document.createElement("button");
+                            pill.type = "button";
+                            pill.id = "pd-cart-pill";
+                            pill.style.cssText = "position:fixed;bottom:20px;left:20px;z-index:99990;background:#047857;color:#fff;border:none;border-radius:999px;padding:10px 18px;font:600 14px/1 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.22);cursor:pointer;display:none;";
+                            pill.addEventListener("click", openCheckout);
+                            document.body.appendChild(pill);
+                        }
+                        if (count > 0) {
+                            var total = c.reduce(function(s,x){ return s + x.price * x.qty; }, 0);
+                            pill.textContent = "Cart (" + count + ") \u00b7 " + CURRENCY + " " + total.toFixed(2);
+                            pill.style.display = "inline-flex";
+                        } else {
+                            pill.style.display = "none";
+                        }
+                    }
+                    function openCheckout(){
+                        if (modal) modal.remove();
+                        var c = loadCart();
+                        if (!c.length) return;
+                        var total = c.reduce(function(s,x){ return s + x.price * x.qty; }, 0);
+                        modal = document.createElement("div");
+                        modal.id = "pd-checkout-modal";
+                        modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;";
+                        var itemsHtml = c.map(function(x){ return "<div style=\\"display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;font-size:13px;\\"><span>" + x.qty + "x " + x.name.replace(/</g,"&lt;") + "</span><strong>" + CURRENCY + " " + (x.price * x.qty).toFixed(2) + "</strong></div>"; }).join("");
+                        modal.innerHTML = "<div style=\\"background:#fff;color:#111;border-radius:14px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.3);\\">"
+                            + "<div style=\\"display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;\\"><h3 style=\\"margin:0;font-size:18px;\\">Checkout</h3><button type=\\"button\\" id=\\"pd-co-close\\" style=\\"border:none;background:none;font-size:20px;cursor:pointer;\\">&times;</button></div>"
+                            + "<div style=\\"margin-bottom:14px;\\">" + itemsHtml + "<div style=\\"display:flex;justify-content:space-between;padding-top:8px;font-weight:700;\\"><span>Total</span><span>" + CURRENCY + " " + total.toFixed(2) + "</span></div></div>"
+                            + "<form id=\\"pd-co-form\\" style=\\"display:grid;gap:8px;\\">"
+                            + "<input name=\\"customer_name\\" placeholder=\\"Full Name\\" required style=\\"padding:10px;border:1px solid #d1d5db;border-radius:8px;\\">"
+                            + "<input name=\\"customer_email\\" type=\\"email\\" placeholder=\\"Email Address\\" required style=\\"padding:10px;border:1px solid #d1d5db;border-radius:8px;\\">"
+                            + "<input name=\\"customer_phone\\" placeholder=\\"Phone / WhatsApp\\" style=\\"padding:10px;border:1px solid #d1d5db;border-radius:8px;\\">"
+                            + "<input name=\\"shipping_address\\" placeholder=\\"Delivery Address\\" style=\\"padding:10px;border:1px solid #d1d5db;border-radius:8px;\\">"
+                            + "<button type=\\"submit\\" style=\\"margin-top:4px;padding:11px;border:none;border-radius:8px;background:#047857;color:#fff;font-weight:700;cursor:pointer;\\">Place Order</button>"
+                            + "<div id=\\"pd-co-msg\\" style=\\"font-size:13px;margin-top:4px;\\"></div>"
+                            + "</form></div>";
+                        document.body.appendChild(modal);
+                        modal.querySelector("#pd-co-close").onclick = function(){ modal.remove(); };
+                        modal.querySelector("#pd-co-form").onsubmit = function(e){
+                            e.preventDefault();
+                            var f = e.target, msg = modal.querySelector("#pd-co-msg");
+                            msg.textContent = "Placing order...";
+                            fetch(ORDER_URL, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                                body: JSON.stringify({
+                                    _site: SLUG,
+                                    customer_name: f.customer_name.value,
+                                    customer_email: f.customer_email.value,
+                                    customer_phone: f.customer_phone.value,
+                                    shipping_address: f.shipping_address.value,
+                                    items: loadCart()
+                                })
+                            }).then(function(r){ return r.json(); }).then(function(d){
+                                if (d.ok || d.success) {
+                                    saveCart([]);
+                                    msg.style.color = "#047857";
+                                    msg.textContent = d.message || ("Order " + d.order_code + " placed!");
+                                    setTimeout(function(){ if (modal) modal.remove(); }, 1800);
+                                } else {
+                                    msg.style.color = "#dc2626";
+                                    msg.textContent = d.error || "Order failed.";
+                                }
+                            }).catch(function(){ msg.style.color = "#dc2626"; msg.textContent = "Network error."; });
+                        };
+                    }
+                    document.addEventListener("DOMContentLoaded", function(){
+                        renderPill();
+                        document.querySelectorAll("[data-pd-buy], [data-pd-add]").forEach(function(btn){
+                            btn.addEventListener("click", function(e){
+                                e.preventDefault();
+                                addItem({
+                                    sku: btn.getAttribute("data-pd-sku") || "",
+                                    name: btn.getAttribute("data-pd-name") || "Product",
+                                    price: btn.getAttribute("data-pd-price") || 0,
+                                    qty: Number(btn.getAttribute("data-pd-qty") || 1)
+                                });
+                                if (btn.hasAttribute("data-pd-buy")) openCheckout();
+                            });
+                        });
+                    });
+                })();
+                </script>';
             }
 
             // Floating PageDock badge
@@ -1950,7 +2205,7 @@ class Router {
             </script>
             ';
 
-            $injectedPayload = $formScript . $badge . $analyticsBeacon;
+            $injectedPayload = $formScript . $commerceScript . $badge . $analyticsBeacon;
 
             if (stripos($content, '</body>') !== false) {
                 $content = str_ireplace('</body>', $injectedPayload . '</body>', $content);

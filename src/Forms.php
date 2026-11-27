@@ -450,7 +450,7 @@ class Forms {
         $headers = array_merge(['id', 'created_at', 'form_name', 'is_spam', 'ip_address'], $allKeys);
 
         $out = fopen('php://temp', 'r+');
-        fputcsv($out, $headers);
+        fputcsv($out, $headers, ',', '"', '\\');
 
         foreach ($submissions as $sub) {
             $row = [
@@ -467,7 +467,7 @@ class Forms {
                 }
                 $row[] = (string)$val;
             }
-            fputcsv($out, $row);
+            fputcsv($out, $row, ',', '"', '\\');
         }
 
         rewind($out);

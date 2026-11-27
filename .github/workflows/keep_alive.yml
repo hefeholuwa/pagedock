@@ -22,3 +22,4 @@ jobs:
           echo "Pinging ${TARGET_URL}/health..."
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "${TARGET_URL}/health" || echo "failed")
           echo "Health check HTTP status: ${STATUS}"
+

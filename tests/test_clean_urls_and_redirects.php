@@ -116,7 +116,7 @@ curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
 curl_exec($ch);
 $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $redirectUrl = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
-assertTest("Visiting /index.html with query string redirects 301 to root preserving query", $code === 301 && str_ends_with($redirectUrl, "/s/$testSlug?tracking_id=xyz"), "Redirect URL: $redirectUrl");
+assertTest("Visiting /index.html with query string redirects 301 to root preserving query", $code === 301 && str_ends_with($redirectUrl, "/s/$testSlug/?tracking_id=xyz"), "Redirect URL: $redirectUrl");
 
 // Test C: Netlify _redirects rule /legacy-contact -> /contact (301)
 $ch = curl_init("$baseUrl/s/$testSlug/legacy-contact");

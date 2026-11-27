@@ -6,10 +6,10 @@
     "description": "A six-page travel tour template for small-group trips, with trip search, filterable tours, detailed itineraries, guide profiles, booking and contact forms.",
     "badge": "Pro",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "travel",
+      "booking",
+      "multi-page",
+      "tours"
     ],
     "file": "adventure-travel-tours.html"
   },
@@ -20,10 +20,10 @@
     "description": "A dark, single-page product site for a model observability platform, with trace timeline, evaluations, replay, pricing tiers, FAQ and email signup.",
     "badge": "Pro",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "ai",
+      "dark",
+      "saas",
+      "pricing"
     ],
     "file": "ai-observability-dashboard.html"
   },
@@ -34,10 +34,10 @@
     "description": "A one-page auto parts marketplace with brand and category browsing, vehicle fitment filters, product reviews, cart and checkout for Nigerian buyers.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "marketplace",
+      "cart",
+      "filters",
+      "nigeria"
     ],
     "file": "auto-parts-marketplace-nigeria.html"
   },
@@ -45,13 +45,13 @@
     "slug": "bole-festival-landing-port-harcourt",
     "title": "Bole Festival Landing",
     "category": "Events",
-    "description": "A vibrant single-page festival template with a regional food menu, a three-day programme, pass options and an enquiry form — for food and cultural events.",
+    "description": "A vibrant single-page festival template with a regional food menu, a three-day programme, pass options and an enquiry form \u2014 for food and cultural events.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "festival",
+      "food",
+      "events",
+      "schedule"
     ],
     "file": "bole-festival-landing-port-harcourt.html"
   },
@@ -62,10 +62,10 @@
     "description": "A dark, high-contrast landing page for brand coaching services, with results, a 90-day method, testimonials, blog teasers and a consult booking form.",
     "badge": "Pro",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "coaching",
+      "dark",
+      "consulting",
+      "leads"
     ],
     "file": "brand-coaching-landing.html"
   },
@@ -76,10 +76,10 @@
     "description": "A dark single-page template for a free brand logo library, with search, industry filters, trending logos, format guides and an email signup form.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "logos",
+      "directory",
+      "search",
+      "dark"
     ],
     "file": "brand-logos-download-free-svg-png-vector.html"
   },
@@ -90,10 +90,10 @@
     "description": "A one-page construction and development site for builders and contractors: services, project gallery, six-step process, testimonials and a quote form.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "construction",
+      "services",
+      "quote",
+      "business"
     ],
     "file": "brickstone-construction-template.html"
   },
@@ -101,13 +101,13 @@
     "slug": "business-web-studio",
     "title": "Business Web Studio",
     "category": "Landing Page",
-    "description": "A one-page website for a web studio, with services, portfolio, process, testimonials, FAQ and a project enquiry form — suited to small agencies.",
+    "description": "A one-page website for a web studio, with services, portfolio, process, testimonials, FAQ and a project enquiry form \u2014 suited to small agencies.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "agency",
+      "studio",
+      "services",
+      "portfolio"
     ],
     "file": "business-web-studio.html"
   },
@@ -118,10 +118,10 @@
     "description": "A single-page early-access landing template for a playful creative tool, with a bold hero, three-step explanation, statement section and sign-up form.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "01",
-      "03"
+      "creative",
+      "interactive",
+      "showcase",
+      "modern"
     ],
     "file": "creative-playground-landing.html"
   },
@@ -132,10 +132,10 @@
     "description": "A playful early-learning landing page for preschool and nursery children, with subjects, sing-along rhymes, three mini games and a learning path.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "education",
+      "kids",
+      "learning",
+      "playful"
     ],
     "file": "dabira-stars-brainy-play-sing-learn.html"
   },
@@ -146,10 +146,10 @@
     "description": "One-page fashion and home accessories storefront with a curated product edit, brand story, FAQs and a friendly personal enquiry form for shoppers.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "fashion",
+      "storefront",
+      "lookbook",
+      "minimal"
     ],
     "file": "elevated-fashion-storefront.html"
   },
@@ -160,10 +160,10 @@
     "description": "A two-page ecommerce template for everyday fashion and goods, with a cream-and-green homepage, filterable product picks, FAQ and email signup.",
     "badge": "Pro",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "ecommerce",
+      "retail",
+      "catalog",
+      "store"
     ],
     "file": "everyday-imports-storefront.html"
   },
@@ -174,10 +174,10 @@
     "description": "A six-page jewellery store template with a home page, about, products, blog, testimonials and contact form, styled in white and gold with bold type.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "jewelry",
+      "luxury",
+      "catalog",
+      "storefront"
     ],
     "file": "jewelry-store-template.html"
   },
@@ -188,10 +188,10 @@
     "description": "A dark, motion-led landing page for a browser-based type animation tool, with live preset demos, a template carousel, FAQs and a contact form.",
     "badge": "Pro",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "motion",
+      "typography",
+      "editorial",
+      "dark"
     ],
     "file": "kinetica-motion-typography.html"
   },
@@ -202,10 +202,10 @@
     "description": "A one-page landing template for a camera optics or imaging technology brand, with a hero, hardware overview and four precision-focused feature blocks.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "photography",
+      "gallery",
+      "minimal",
+      "showcase"
     ],
     "file": "leica-photography-showcase.html"
   },
@@ -216,10 +216,10 @@
     "description": "A one-page portfolio template for photographers, pairing a dark editorial look with a categorised gallery, biography, services, CV and contact invitation.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "portfolio",
+      "photography",
+      "gallery",
+      "clean"
     ],
     "file": "photographer-portfolio-earth-xpression.html"
   },
@@ -230,10 +230,10 @@
     "description": "A six-page marketing site for a creator-led growth platform, with product, customer stories, resources, pricing and contact pages for DTC brands.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "ai",
+      "marketing",
+      "saas",
+      "creators"
     ],
     "file": "plenrik-ai-influencer-marketing.html"
   },
@@ -244,10 +244,10 @@
     "description": "A dark, single-page prompt scaffolding tool for senior designers: a structured spec builder with grouped controls for type, colour, layout, motion and stack.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "design",
+      "spec",
+      "documentation",
+      "tech"
     ],
     "file": "prompt-scaffolding-spec-senior-designers.html"
   },
@@ -258,10 +258,10 @@
     "description": "A dark, editorial quarterly review landing page for teams to recap the quarter with numbers, agenda, team voices, speakers, and an RSVP close.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "01"
+      "report",
+      "metrics",
+      "presentation",
+      "editorial"
     ],
     "file": "quarterly-review-report.html"
   },
@@ -272,10 +272,10 @@
     "description": "A romantic single-page wedding invitation in emerald and gold, with a love-story timeline, countdown, photo gallery, RSVP form and guest FAQs.",
     "badge": "Pro",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "wedding",
+      "invitation",
+      "rsvp",
+      "events"
     ],
     "file": "royal-wedding-invitation.html"
   },
@@ -286,10 +286,10 @@
     "description": "A modern one-page restaurant landing template with a reservation form, seasonal menu highlights, chef story and guest quote, in warm earthy tones.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "restaurant",
+      "dining",
+      "menu",
+      "reservations"
     ],
     "file": "savora-modern-dining.html"
   },
@@ -297,13 +297,13 @@
     "slug": "smartspend-financial-dashboard",
     "title": "SmartSpend Financial Dashboard",
     "category": "Dashboard",
-    "description": "A personal finance dashboard template with cash flow charts, budget limits, transaction filters, savings goals and preferences — all on one responsive page.",
+    "description": "A personal finance dashboard template with cash flow charts, budget limits, transaction filters, savings goals and preferences \u2014 all on one responsive page.",
     "badge": "Pro",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "fintech",
+      "dashboard",
+      "analytics",
+      "saas"
     ],
     "file": "smartspend-financial-dashboard.html"
   },
@@ -314,10 +314,10 @@
     "description": "A single-page jewellery brand landing site with a warm dark backdrop, gold accents, a heritage story and clear catalogue and appointment buttons.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "jewelry",
+      "brand",
+      "luxury",
+      "landing"
     ],
     "file": "svarna-jewellery-brand-landing.html"
   },
@@ -328,10 +328,10 @@
     "description": "A single-page corporate landing template for a research-driven deep tech lab, with product previews, focus areas, company story, team and FAQ.",
     "badge": "Free",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "tech",
+      "labs",
+      "innovation",
+      "dark"
     ],
     "file": "vaultera-labs-innovation-open-tech.html"
   },
@@ -342,10 +342,10 @@
     "description": "A five-page fashion store template for clothing, footwear and accessory brands, with a shop catalogue, editorial home page, brand story, FAQ and contact form.",
     "badge": "Pro",
     "tags": [
-      "02",
-      "4",
-      "07",
-      "5"
+      "fashion",
+      "apparel",
+      "ecommerce",
+      "store"
     ],
     "file": "zaza-fashion-store.html"
   },

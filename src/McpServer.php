@@ -127,7 +127,7 @@ class McpServer {
                         'title' => 'PageDock',
                         'version' => APP_VERSION,
                     ],
-                    'instructions' => 'Manage and deploy static HTML websites on PageDock. Use list_sites to discover existing slugs, pull_site or get_site to inspect HTML/files, deploy_html to publish or overwrite a site, and update_site_file for surgical edits to index.html, CSS, or JS.',
+                    'instructions' => 'Manage and deploy static HTML websites on PageDock. Use list_sites to discover existing slugs, pull_site or get_site to inspect HTML/files, deploy_html to publish or overwrite a site, and update_site_file for surgical edits to index.html, CSS, or JS. For contact or lead forms, use <form action="/__pd/form" method="POST"> so submissions route to the site Leads Inbox (plain static <form> tags without external actions are also auto-bound).',
                 ],
             ];
         }
@@ -247,7 +247,7 @@ class McpServer {
             [
                 'name' => 'deploy_html',
                 'title' => 'Deploy HTML Website',
-                'description' => 'Publish a new single-file HTML website or update an existing site on PageDock. Returns the live preview URL and editor URL.',
+                'description' => 'Publish a new single-file HTML website or update an existing site on PageDock. Returns the live preview URL and editor URL. Wire contact/lead forms with action="/__pd/form" method="POST" to capture submissions in the Leads Inbox.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -350,6 +350,25 @@ class McpServer {
                     'properties' => [
                         'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
                         'isSpam' => ['type' => 'boolean', 'description' => 'Filter by spam flag (default: false)'],
+                    ],
+                    'required' => ['slug'],
+                ],
+                'annotations' => [
+                    'readOnlyHint' => true,
+                    'destructiveHint' => false,
+                    'idempotentHint' => true,
+                    'openWorldHint' => false,
+                ],
+            ],
+            [
+                'name' => 'list_orders',
+                'title' => 'List Store Orders',
+                'description' => 'List e-commerce orders captured from an owned PageDock storefront (/__pd/order or data-pd-buy).',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                        'status' => ['type' => 'string', 'description' => 'Optional fulfillment filter (unfulfilled, fulfilled, cancelled)'],
                     ],
                     'required' => ['slug'],
                 ],
@@ -537,6 +556,21 @@ class McpServer {
                         'isSpam' => $isSpam,
                         'count' => count($submissions),
                         'submissions' => $submissions,
+                    ]);
+                }
+
+                case 'list_orders': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    $status = isset($args['status']) ? trim((string)$args['status']) : null;
+                    $orders = Commerce::getOrders((int)$site['id'], $status);
+                    $stats = Commerce::getOrderStats((int)$site['id']);
+                    return self::toolOk([
+                        'success' => true,
+                        'slug' => $slug,
+                        'stats' => $stats,
+                        'count' => count($orders),
+                        'orders' => $orders,
                     ]);
                 }
 

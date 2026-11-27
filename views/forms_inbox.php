@@ -72,8 +72,17 @@
                     <div class="sub-card-header">
                         <div class="sub-header-left">
                             <span class="sub-form-tag"><?= htmlspecialchars($sub['form_name'] ?: 'Contact') ?></span>
-                            <?php if ($sub['is_spam']): ?>
-                                <span class="sub-spam-tag">Honeypot Triggered</span>
+                            <?php if ($sub['is_spam']):
+                                $spamLabels = [
+                                    'honeypot' => 'Honeypot Triggered',
+                                    'submitted_too_fast' => 'Submitted Too Fast',
+                                    'rate_limit' => 'Rate Limited',
+                                    'phishing' => 'Phishing Blocked',
+                                ];
+                                $reasonKey = (string)($sub['spam_reason'] ?? '');
+                                $spamLabel = $spamLabels[$reasonKey] ?? ($reasonKey !== '' ? ucwords(str_replace('_', ' ', $reasonKey)) : 'Flagged as Spam');
+                            ?>
+                                <span class="sub-spam-tag"><?= htmlspecialchars($spamLabel) ?></span>
                             <?php endif; ?>
                             <span class="sub-date"><?= date('M j, Y \a\t g:i A', strtotime($sub['created_at'])) ?></span>
                         </div>
