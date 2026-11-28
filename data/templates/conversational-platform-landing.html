@@ -1,0 +1,4796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#01061a">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Core turns every question into a new customer. Reply instantly, follow up automatically, and turn more conversations into conversions.">
+  <meta property="og:title" content="Core — Turn every question into a new customer.">
+  <meta property="og:description" content="Reply in seconds. Follow up on autopilot. Never let another opportunity go cold.">
+  <meta property="og:type" content="website">
+
+  <title>Core — Every conversation counts.</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2301061a'/%3E%3Cpath d='M42 20a18 18 0 1 0 0 24' fill='none' stroke='%237fd4ff' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;450;500;550;600;650;700&display=swap" rel="stylesheet">
+
+  <script>
+    /*
+      Set the entrance gate before the document paints.
+      The gate is only enabled when Web Animations API is supported.
+      Reduced-motion users never receive the intro class.
+    */
+    (function () {
+      var reduced = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (!reduced && Element.prototype.animate) {
+        document.documentElement.classList.add("intro");
+
+        window.__coreIntroFailsafe = setTimeout(function () {
+          document.documentElement.classList.remove("intro");
+        }, 3500);
+      }
+    })();
+  </script>
+
+  <style>
+    /* =========================================================
+       CORE — DESIGN SYSTEM
+       ========================================================= */
+
+    :root {
+      --navy: #01061a;
+      --navy-deep: #00061a;
+      --navy-black: #020511;
+
+      --white: #ffffff;
+      --text: rgba(226, 233, 255, .74);
+      --text-dim: rgba(226, 233, 255, .5);
+
+      --blue: #1fa2ff;
+      --ice: #7fd4ff;
+
+      --line: rgba(255, 255, 255, .19);
+      --line-soft: rgba(255, 255, 255, .095);
+
+      --glass: rgba(255, 255, 255, .035);
+      --glass-strong: rgba(255, 255, 255, .065);
+
+      --display: "Figtree", sans-serif;
+      --body: "Plus Jakarta Sans", sans-serif;
+
+      --container: 1160px;
+
+      --ease: cubic-bezier(.22, 1, .36, 1);
+
+      /*
+        Reference canvas: 1280 × 800.
+        The hero's design dimensions use --u.
+        Minimum sizes on individual elements keep them legible.
+      */
+      --u: min(
+        calc(100dvh / 800),
+        max(
+          calc(100vw / 1280),
+          min(calc(100vw / 640), 0.75px)
+        )
+      );
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 100px;
+      background: var(--navy);
+    }
+
+    body {
+      margin: 0;
+      min-width: 0;
+      overflow-x: clip;
+      background:
+        linear-gradient(
+          100deg,
+          #00061a 0%,
+          #01061a 48%,
+          #020511 100%
+        );
+      color: var(--white);
+      font-family: var(--body);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body,
+    button,
+    input,
+    textarea {
+      font-family: var(--body);
+    }
+
+    ::selection {
+      background: rgba(31, 162, 255, .36);
+      color: #fff;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button,
+    a,
+    input,
+    textarea,
+    summary {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :where(
+      a,
+      button,
+      input,
+      textarea,
+      summary
+    ):focus-visible {
+      outline: 2px solid var(--ice);
+      outline-offset: 5px;
+    }
+
+    img,
+    video,
+    svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    p {
+      margin-top: 0;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      font-family: var(--display);
+      font-weight: 400;
+      letter-spacing: -.035em;
+    }
+
+    p {
+      color: var(--text);
+    }
+
+    .container {
+      width: min(calc(100% - 64px), var(--container));
+      margin-inline: auto;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: fixed;
+      z-index: 1000;
+      top: 12px;
+      left: 12px;
+      padding: 13px 20px;
+      border-radius: 6px;
+      background: #fff;
+      color: #01061a;
+      font-weight: 700;
+      transform: translateY(-160%);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    /* =========================================================
+       BUTTONS
+       ========================================================= */
+
+    .button {
+      position: relative;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      min-height: 49px;
+      padding: 13px 23px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: #fff;
+      color: #050b19;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -.012em;
+      line-height: 1.3;
+      white-space: nowrap;
+      text-align: center;
+      transition:
+        background .25s ease,
+        color .25s ease,
+        border-color .25s ease,
+        box-shadow .25s ease,
+        transform .25s var(--ease);
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 0 0 4px rgba(120, 200, 255, .12),
+        0 12px 36px rgba(0, 0, 0, .18);
+    }
+
+    .button:active {
+      transform: translateY(0);
+    }
+
+    .button-ghost {
+      border-color: rgba(255, 255, 255, .42);
+      background: transparent;
+      color: #fff;
+    }
+
+    .button-ghost:hover {
+      border-color: var(--ice);
+      background: rgba(255, 255, 255, .055);
+    }
+
+    .button-arrow {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      transition: transform .25s ease;
+    }
+
+    .button:hover .button-arrow {
+      transform: translate(2px, -2px);
+    }
+
+    /* =========================================================
+       WORDMARK
+       Five filled SVG letter paths.
+       ========================================================= */
+
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100px;
+      color: white;
+    }
+
+    .wordmark svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      fill: currentColor;
+    }
+
+    /* =========================================================
+       HERO
+       ========================================================= */
+
+    .hero {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+      background:
+        linear-gradient(
+          105deg,
+          #00061a 0%,
+          #01061a 50%,
+          #020511 100%
+        );
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(
+          ellipse 48% 32% at 50% 87%,
+          rgba(20, 86, 174, .085),
+          transparent 75%
+        );
+    }
+
+    .masthead {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: none;
+      width: min(
+        calc(440 * var(--u)),
+        calc(100% - 48px)
+      );
+      margin-inline: auto;
+      padding-top: max(calc(30 * var(--u)), 18px);
+    }
+
+    .masthead-logo {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: max(calc(25 * var(--u)), 24px);
+      transform-origin: center;
+    }
+
+    .masthead-logo .wordmark {
+      width: max(calc(81 * var(--u)), 70px);
+    }
+
+    .masthead-rule {
+      width: 100%;
+      height: 1px;
+      margin-top: max(calc(23 * var(--u)), 16px);
+      background: var(--line);
+      transform-origin: center;
+    }
+
+    .masthead-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      min-height: max(calc(42 * var(--u)), 39px);
+      padding-inline: max(calc(5 * var(--u)), 4px);
+    }
+
+    .masthead-nav a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 30px;
+      color: rgba(235, 241, 255, .7);
+      font-size: max(calc(10 * var(--u)), 10px);
+      font-weight: 500;
+      letter-spacing: .005em;
+      transition: color .2s ease;
+    }
+
+    .masthead-nav a:hover {
+      color: var(--white);
+    }
+
+    .hero-spacer {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .hero-copy {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: none;
+      width: 100%;
+      padding-inline: 8px;
+      text-align: center;
+    }
+
+    .hero-title {
+      margin: 0;
+      color: #fff;
+      font-family: var(--display);
+      font-size: max(calc(68 * var(--u)), 34px);
+      font-weight: 400;
+      letter-spacing: -.058em;
+      line-height: .956;
+    }
+
+    .hero-line {
+      display: block;
+      overflow: hidden;
+      padding-inline: .07em;
+      padding-bottom: .08em;
+      margin-bottom: -.08em;
+      white-space: nowrap;
+    }
+
+    .hero-line-inner {
+      display: block;
+      white-space: nowrap;
+      will-change: auto;
+    }
+
+    .hero-subhead {
+      margin:
+        max(calc(24 * var(--u)), 16px)
+        0
+        0;
+      color: rgba(236, 242, 255, .77);
+      font-size: max(calc(13 * var(--u)), 11px);
+      font-weight: 400;
+      letter-spacing: -.008em;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .hero-subhead span {
+      white-space: nowrap;
+    }
+
+    .hero-actions {
+      margin-top: max(calc(22 * var(--u)), 15px);
+    }
+
+    .hero-button {
+      min-height: max(calc(42 * var(--u)), 39px);
+      padding:
+        max(calc(10 * var(--u)), 9px)
+        max(calc(20 * var(--u)), 17px);
+      font-size: max(calc(11 * var(--u)), 10px);
+    }
+
+    .hero-explore {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 32px;
+      margin-top: max(calc(14 * var(--u)), 9px);
+      color: rgba(235, 241, 255, .55);
+      font-size: max(calc(10 * var(--u)), 10px);
+      font-weight: 500;
+      transition: color .25s ease;
+    }
+
+    .hero-explore:hover {
+      color: var(--ice);
+    }
+
+    .explore-arrow {
+      display: inline-block;
+      font-size: 16px;
+      line-height: 1;
+      transition: transform .25s var(--ease);
+    }
+
+    .hero-explore:hover .explore-arrow {
+      transform: translateY(5px);
+    }
+
+    /* =========================================================
+       HERO VIDEO FIELD
+       Video is intentionally pushed below the field's top edge,
+       giving the scene a submerged horizon.
+       ========================================================= */
+
+    .hero-video-field {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      /*
+        Taller background: the field grows upward behind the hero copy.
+        The negative margin cancels the extra height, so the flex layout
+        (spacer, copy, masthead) keeps exactly the same boxes as before.
+      */
+      height: max(calc(300 * var(--u)), 80px);
+      margin-top: calc(-75 * var(--u));
+      flex: none;
+      overflow: hidden;
+      isolation: isolate;
+      background: transparent;
+    }
+
+    .hero-video-glow {
+      position: absolute;
+      z-index: -1;
+      inset: -70% -20% -30%;
+      pointer-events: none;
+      background:
+        radial-gradient(
+          ellipse 43% 43% at 50% 64%,
+          rgba(18, 106, 224, .28) 0%,
+          rgba(5, 53, 135, .12) 42%,
+          transparent 82%
+        );
+      filter: blur(25px);
+    }
+
+    .hero-video-frame {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(
+          ellipse 65% 100% at 50% 118%,
+          rgba(27, 105, 200, .32),
+          transparent 75%
+        );
+      /*
+        The video only exists below the horizon line (28%),
+        so the line reads as the surface the light rises from.
+      */
+      -webkit-mask-image:
+        linear-gradient(
+          to bottom,
+          transparent 0%,
+          transparent 27%,
+          #000 28%,
+          #000 100%
+        );
+      mask-image:
+        linear-gradient(
+          to bottom,
+          transparent 0%,
+          transparent 27%,
+          #000 28%,
+          #000 100%
+        );
+    }
+
+    .hero-video {
+      position: absolute;
+      display: block;
+      width: 100%;
+      height: 210%;
+      left: 0;
+      top: -6%;
+      max-width: none;
+      object-fit: cover;
+      object-position: center 50.463%;
+      opacity: .34;
+      filter:
+        hue-rotate(166deg)
+        saturate(2.6)
+        contrast(1.55)
+        brightness(.55);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .hero-video-overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(
+          180deg,
+          #01061a 0%,
+          rgba(1, 6, 26, .2) 17%,
+          rgba(0, 9, 34, .08) 50%,
+          rgba(0, 4, 19, .78) 100%
+        ),
+        linear-gradient(
+          90deg,
+          #00061a 0%,
+          transparent 22%,
+          transparent 78%,
+          #020511 100%
+        );
+      pointer-events: none;
+    }
+
+    .hero-horizon {
+      position: absolute;
+      left: 50%;
+      /*
+        The top edge of the video: the scene sits below it,
+        the hero copy above it.
+      */
+      top: 28%;
+      width: 100%;
+      height: 1px;
+      transform: translateX(-50%);
+      background:
+        linear-gradient(
+          90deg,
+          transparent,
+          rgba(69, 149, 255, .12) 20%,
+          rgba(150, 220, 255, .6) 50%,
+          rgba(69, 149, 255, .12) 80%,
+          transparent
+        );
+      box-shadow: 0 0 24px 2px rgba(60, 150, 255, .12);
+      pointer-events: none;
+    }
+
+    .hero-horizon::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 60%;
+      height: max(calc(110 * var(--u)), 50px);
+      transform: translateX(-50%);
+      background:
+        radial-gradient(
+          ellipse 50% 100% at 50% 0%,
+          rgba(56, 140, 255, .2),
+          transparent 70%
+        );
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .hero-video-grain {
+      position: absolute;
+      inset: 0;
+      opacity: .11;
+      pointer-events: none;
+      background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+
+    /*
+      Without JS, all hero content is visible.
+      The intro class is added early in the head and removed
+      after the Web Animations API entrance sequence.
+    */
+
+    .intro .masthead-logo,
+    .intro .masthead-nav,
+    .intro .hero-subhead,
+    .intro .hero-actions,
+    .intro .hero-explore {
+      opacity: 0;
+    }
+
+    .intro .masthead-rule {
+      transform: scaleX(0);
+    }
+
+    .intro .hero-line-inner {
+      transform: translateY(104%);
+    }
+
+    /* =========================================================
+       STICKY MINI NAV
+       ========================================================= */
+
+    .mini-nav {
+      position: fixed;
+      z-index: 100;
+      top: 15px;
+      left: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 26px;
+      width: min(calc(100% - 36px), 760px);
+      min-height: 66px;
+      padding: 9px 12px 9px 24px;
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-radius: 100px;
+      background: rgba(5, 12, 33, .82);
+      box-shadow:
+        0 12px 50px rgba(0, 0, 0, .22),
+        inset 0 1px rgba(255, 255, 255, .055);
+      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(22px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate(-50%, -130%);
+      transition:
+        opacity .35s ease,
+        visibility .35s ease,
+        transform .55s var(--ease);
+    }
+
+    .mini-nav.is-visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+
+    .mini-nav .wordmark {
+      width: 69px;
+      flex: none;
+    }
+
+    .mini-nav-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    .mini-nav-links a {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      color: rgba(235, 241, 255, .55);
+      font-size: 11px;
+      font-weight: 600;
+      transition: color .2s ease;
+    }
+
+    .mini-nav-links a:hover,
+    .mini-nav-links a[aria-current="location"] {
+      color: #fff;
+    }
+
+    .mini-nav-links a[aria-current="location"]::after {
+      content: "";
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--blue);
+      transform: translateX(-50%);
+      box-shadow: 0 0 10px var(--blue);
+    }
+
+    .mini-nav .button {
+      min-height: 40px;
+      padding: 10px 16px;
+      border-radius: 100px;
+      font-size: 10px;
+    }
+
+    /* =========================================================
+       SECTION SYSTEM
+       ========================================================= */
+
+    .section {
+      position: relative;
+      padding: 120px 0;
+      scroll-margin-top: 80px;
+    }
+
+    .section-heading {
+      max-width: 740px;
+      margin: 0 auto 55px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 22px;
+      color: var(--ice);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .09em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      display: block;
+      width: 6px;
+      height: 6px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow:
+        0 0 0 4px rgba(31, 162, 255, .1),
+        0 0 15px rgba(31, 162, 255, .65);
+    }
+
+    .section-title {
+      margin-bottom: 22px;
+      color: #fff;
+      font-family: var(--display);
+      font-size: clamp(39px, 5vw, 66px);
+      font-weight: 400;
+      letter-spacing: -.055em;
+      line-height: 1.04;
+      text-wrap: balance;
+    }
+
+    .section-lead {
+      max-width: 520px;
+      margin: 0 auto;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.9;
+      text-wrap: pretty;
+    }
+
+    /*
+      Scroll reveal.
+      JavaScript only adds .reveal-ready when supported.
+      This preserves fully visible content without JS.
+    */
+
+    .reveal-ready .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition:
+        opacity .8s var(--ease),
+        transform .8s var(--ease);
+      transition-delay: var(--d, 0ms);
+    }
+
+    .reveal-ready .reveal.is-revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================
+       PLATFORM
+       ========================================================= */
+
+    .platform-section {
+      padding-top: 134px;
+    }
+
+    .platform-section::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: min(900px, 100%);
+      height: 470px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      background:
+        radial-gradient(
+          ellipse at top center,
+          rgba(20, 65, 147, .085),
+          transparent 72%
+        );
+    }
+
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .bento-card {
+      position: relative;
+      isolation: isolate;
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .105);
+      border-radius: 16px;
+      background:
+        linear-gradient(
+          145deg,
+          rgba(255, 255, 255, .055),
+          rgba(255, 255, 255, .018) 66%
+        );
+      box-shadow:
+        inset 0 1px rgba(255, 255, 255, .035);
+      transition:
+        border-color .35s ease,
+        box-shadow .35s ease;
+    }
+
+    .bento-card:hover {
+      border-color: rgba(127, 212, 255, .26);
+      box-shadow:
+        0 0 45px rgba(31, 162, 255, .035),
+        inset 0 1px rgba(255, 255, 255, .065);
+    }
+
+    .bento-wide {
+      grid-column: span 4;
+    }
+
+    .bento-narrow {
+      grid-column: span 2;
+    }
+
+    .bento-content {
+      position: relative;
+      z-index: 2;
+      padding: 34px 34px 0;
+    }
+
+    .card-number {
+      display: block;
+      margin-bottom: 15px;
+      color: var(--ice);
+      font-family: var(--body);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .075em;
+    }
+
+    .card-title {
+      max-width: 380px;
+      margin-bottom: 10px;
+      font-size: 27px;
+      font-weight: 400;
+      letter-spacing: -.045em;
+      line-height: 1.12;
+    }
+
+    .card-description {
+      max-width: 370px;
+      margin-bottom: 0;
+      color: var(--text-dim);
+      font-size: 12px;
+      line-height: 1.85;
+    }
+
+    /* Card 01: Instant replies */
+
+    .chat-card {
+      min-height: 500px;
+    }
+
+    .chat-card::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      right: -15%;
+      bottom: -50%;
+      width: 90%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: rgba(31, 162, 255, .09);
+      filter: blur(85px);
+    }
+
+    .chat-window {
+      width: min(78%, 490px);
+      min-width: 0;
+      margin: 38px auto 0;
+      padding: 20px 20px 18px;
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-bottom: none;
+      border-radius: 16px 16px 0 0;
+      background: rgba(8, 16, 39, .88);
+      box-shadow:
+        0 12px 60px rgba(0, 0, 0, .22),
+        inset 0 1px rgba(255, 255, 255, .06);
+    }
+
+    .chat-topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, .075);
+    }
+
+    .chat-avatar {
+      display: grid;
+      place-items: center;
+      width: 29px;
+      height: 29px;
+      flex: none;
+      border: 1px solid rgba(127, 212, 255, .19);
+      border-radius: 50%;
+      background:
+        linear-gradient(135deg, #143d75, #071b41);
+      color: var(--ice);
+      font-family: var(--display);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .chat-contact {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .chat-contact strong {
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.4;
+    }
+
+    .chat-contact span {
+      color: var(--text-dim);
+      font-size: 9px;
+      line-height: 1.4;
+    }
+
+    .online-dot {
+      width: 6px;
+      height: 6px;
+      margin-left: auto;
+      border-radius: 50%;
+      background: #46cf9a;
+      box-shadow: 0 0 10px rgba(70, 207, 154, .55);
+    }
+
+    .chat-messages {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      padding-top: 19px;
+    }
+
+    .chat-bubble {
+      max-width: 87%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      color: rgba(240, 244, 255, .84);
+      font-size: 10px;
+      line-height: 1.65;
+    }
+
+    .chat-bubble.incoming {
+      border-bottom-left-radius: 3px;
+      background: rgba(255, 255, 255, .085);
+    }
+
+    .chat-bubble.outgoing {
+      align-self: flex-end;
+      border-bottom-right-radius: 3px;
+      background:
+        linear-gradient(125deg, #1767d6, #1fa2ff);
+      color: #fff;
+    }
+
+    .reply-meta {
+      align-self: flex-end;
+      margin-top: -7px;
+      color: rgba(235, 241, 255, .42);
+      font-size: 9px;
+    }
+
+    .booking-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: center;
+      max-width: 100%;
+      margin-top: 3px;
+      padding: 9px 13px;
+      border: 1px solid rgba(78, 219, 163, .18);
+      border-radius: 100px;
+      background: rgba(78, 219, 163, .075);
+      color: #a7f6d1;
+      font-size: 9px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .booking-check {
+      display: grid;
+      place-items: center;
+      width: 16px;
+      height: 16px;
+      flex: none;
+      border-radius: 50%;
+      background: rgba(78, 219, 163, .19);
+      font-size: 10px;
+    }
+
+    /* Card 02: Follow-ups */
+
+    .followup-card {
+      min-height: 500px;
+    }
+
+    .timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 35px;
+      margin: 47px 0 0 35px;
+      padding: 0 20px 25px 0;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      bottom: 55px;
+      left: 5px;
+      width: 1px;
+      background:
+        linear-gradient(
+          to bottom,
+          var(--blue),
+          rgba(127, 212, 255, .3),
+          rgba(255, 255, 255, .09)
+        );
+    }
+
+    .timeline-item {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .timeline-dot {
+      position: relative;
+      z-index: 1;
+      width: 11px;
+      height: 11px;
+      flex: none;
+      margin-top: 4px;
+      border: 2px solid var(--blue);
+      border-radius: 50%;
+      background: #0b1d43;
+    }
+
+    .timeline-item:first-child .timeline-dot {
+      background: var(--blue);
+      box-shadow:
+        0 0 0 5px rgba(31, 162, 255, .1),
+        0 0 18px rgba(31, 162, 255, .28);
+    }
+
+    .timeline-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .timeline-day {
+      color: var(--ice);
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .timeline-copy strong {
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .timeline-copy small {
+      color: var(--text-dim);
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    /* Card 03: Inbox */
+
+    .inbox-card {
+      min-height: 392px;
+    }
+
+    .inbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      width: calc(100% - 68px);
+      margin: 30px auto 34px;
+    }
+
+    .inbox-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 255, 255, .085);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .032);
+      transition:
+        background .25s ease,
+        border-color .25s ease;
+    }
+
+    .inbox-item:hover {
+      border-color: rgba(127, 212, 255, .2);
+      background: rgba(255, 255, 255, .06);
+    }
+
+    .inbox-name {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      color: rgba(244, 247, 255, .86);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .inbox-icon {
+      display: grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      flex: none;
+      border: 1px solid rgba(127, 212, 255, .13);
+      border-radius: 6px;
+      background: rgba(31, 162, 255, .09);
+      color: var(--ice);
+    }
+
+    .inbox-icon svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+    }
+
+    .inbox-count {
+      display: grid;
+      place-items: center;
+      min-width: 29px;
+      height: 24px;
+      padding: 0 7px;
+      border: 1px solid rgba(127, 212, 255, .17);
+      border-radius: 6px;
+      background: rgba(31, 162, 255, .12);
+      color: var(--ice);
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    /* Card 04: Insights */
+
+    .insights-card {
+      min-height: 392px;
+    }
+
+    .insights-chart {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      height: 160px;
+      margin: 28px 35px 0;
+    }
+
+    .chart-grid {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      height: 118px;
+      padding: 0 5px;
+      border-bottom: 1px solid rgba(255, 255, 255, .13);
+      background:
+        linear-gradient(
+          to bottom,
+          transparent calc(33.33% - .5px),
+          rgba(255, 255, 255, .055) 33.33%,
+          transparent calc(33.33% + .5px),
+          transparent calc(66.66% - .5px),
+          rgba(255, 255, 255, .055) 66.66%,
+          transparent calc(66.66% + .5px)
+        );
+    }
+
+    .chart-bar {
+      position: relative;
+      width: 100%;
+      max-width: 43px;
+      height: var(--h);
+      min-height: 8px;
+      border-radius: 4px 4px 0 0;
+      background:
+        linear-gradient(
+          to top,
+          rgba(25, 86, 185, .68),
+          rgba(31, 162, 255, .88)
+        );
+    }
+
+    .chart-bar:nth-child(2n) {
+      background:
+        linear-gradient(
+          to top,
+          rgba(26, 75, 156, .6),
+          rgba(78, 149, 227, .58)
+        );
+    }
+
+    .chart-bar:last-child {
+      background:
+        linear-gradient(
+          to top,
+          rgba(31, 162, 255, .65),
+          #7fd4ff
+        );
+      box-shadow: 0 0 25px rgba(31, 162, 255, .13);
+    }
+
+    .chart-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 9px 5px 0;
+    }
+
+    .chart-labels span {
+      width: 100%;
+      max-width: 43px;
+      color: var(--text-dim);
+      font-size: 9px;
+      text-align: center;
+    }
+
+    .insights-note {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 11px;
+      margin: 15px 35px 0;
+    }
+
+    .insights-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 9px;
+      border: 1px solid rgba(82, 222, 173, .18);
+      border-radius: 5px;
+      background: rgba(82, 222, 173, .08);
+      color: #9eefd1;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .insights-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .insights-copy strong {
+      color: rgba(241, 245, 255, .9);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .insights-copy small {
+      color: var(--text-dim);
+      font-size: 9px;
+    }
+
+    /* =========================================================
+       BETWEEN-SECTIONS SIGNAL
+       ========================================================= */
+
+    .section-divider {
+      position: relative;
+      width: min(calc(100% - 64px), var(--container));
+      height: 1px;
+      margin-inline: auto;
+      background:
+        linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, .12) 14%,
+          rgba(255, 255, 255, .12) 86%,
+          transparent
+        );
+    }
+
+    /* =========================================================
+       PRICING
+       ========================================================= */
+
+    .pricing-section {
+      padding-top: 126px;
+      padding-bottom: 132px;
+    }
+
+    .pricing-heading {
+      margin-bottom: 60px;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 15px;
+    }
+
+    .price-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 485px;
+      padding: 31px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 14px;
+      background:
+        linear-gradient(
+          155deg,
+          rgba(255, 255, 255, .045),
+          rgba(255, 255, 255, .012)
+        );
+      transition:
+        border-color .3s ease,
+        transform .3s var(--ease),
+        box-shadow .3s ease;
+    }
+
+    .price-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(127, 212, 255, .35);
+    }
+
+    .price-card.featured {
+      border-color: rgba(79, 177, 255, .56);
+      background:
+        radial-gradient(
+          ellipse at top right,
+          rgba(31, 162, 255, .12),
+          transparent 62%
+        ),
+        linear-gradient(
+          150deg,
+          rgba(22, 55, 105, .36),
+          rgba(8, 16, 39, .9)
+        );
+      box-shadow:
+        0 0 70px rgba(31, 162, 255, .085),
+        inset 0 1px rgba(255, 255, 255, .1);
+    }
+
+    .price-card.featured:hover {
+      box-shadow:
+        0 0 85px rgba(31, 162, 255, .15),
+        inset 0 1px rgba(255, 255, 255, .12);
+    }
+
+    .popular-label {
+      position: absolute;
+      top: 0;
+      right: 25px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 12px;
+      border-radius: 0 0 6px 6px;
+      background: var(--blue);
+      color: #00122c;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .015em;
+    }
+
+    .popular-label::before {
+      content: "✦";
+      font-size: 10px;
+    }
+
+    .price-name {
+      margin-bottom: 9px;
+      color: #fff;
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: -.03em;
+    }
+
+    .price-description {
+      min-height: 48px;
+      max-width: 245px;
+      margin-bottom: 23px;
+      color: var(--text-dim);
+      font-size: 11px;
+      line-height: 1.8;
+    }
+
+    .price-value {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      min-height: 75px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, .11);
+    }
+
+    .price-amount {
+      color: #fff;
+      font-family: var(--display);
+      font-size: 53px;
+      font-weight: 400;
+      letter-spacing: -.065em;
+      line-height: 1;
+    }
+
+    .price-amount.custom {
+      font-size: 46px;
+    }
+
+    .price-period {
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .price-features {
+      display: flex;
+      flex-direction: column;
+      gap: 19px;
+      margin: 28px 0 40px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .price-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      color: rgba(232, 238, 255, .78);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .feature-check {
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      flex: none;
+      margin-top: 1px;
+      border: 1px solid rgba(31, 162, 255, .35);
+      border-radius: 50%;
+      background: rgba(31, 162, 255, .1);
+      color: var(--ice);
+    }
+
+    .feature-check svg {
+      width: 10px;
+      height: 10px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .price-card .button {
+      width: 100%;
+      margin-top: auto;
+    }
+
+    .pricing-footnote {
+      margin: 27px 0 0;
+      color: var(--text-dim);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    /* =========================================================
+       FAQ
+       ========================================================= */
+
+    .faq-section {
+      padding-top: 125px;
+      padding-bottom: 135px;
+    }
+
+    .faq-container {
+      width: min(calc(100% - 64px), 810px);
+      margin-inline: auto;
+    }
+
+    .faq-heading {
+      margin-bottom: 58px;
+    }
+
+    .faq-list {
+      border-top: 1px solid var(--line);
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .faq-item summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      min-height: 91px;
+      padding: 25px 6px;
+      color: rgba(246, 248, 255, .94);
+      font-family: var(--display);
+      font-size: clamp(17px, 2vw, 22px);
+      font-weight: 400;
+      letter-spacing: -.035em;
+      line-height: 1.4;
+      cursor: pointer;
+      list-style: none;
+      transition: color .25s ease;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-item summary::marker {
+      content: "";
+    }
+
+    .faq-item summary:hover {
+      color: var(--ice);
+    }
+
+    .faq-plus {
+      position: relative;
+      display: block;
+      width: 29px;
+      height: 29px;
+      flex: none;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 50%;
+      transition:
+        transform .3s var(--ease),
+        border-color .3s ease,
+        background .3s ease;
+    }
+
+    .faq-plus::before,
+    .faq-plus::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 11px;
+      height: 1px;
+      background: #fff;
+      transform: translate(-50%, -50%);
+    }
+
+    .faq-plus::after {
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+
+    .faq-item[open] .faq-plus {
+      transform: rotate(45deg);
+      border-color: rgba(127, 212, 255, .4);
+      background: rgba(31, 162, 255, .1);
+    }
+
+    /* While an item animates closed it is still [open]; reset the icon early. */
+    .faq-item.is-closing .faq-plus {
+      transform: none;
+      border-color: rgba(255, 255, 255, .2);
+      background: transparent;
+    }
+
+    .faq-answer {
+      max-width: 680px;
+      padding: 0 55px 27px 6px;
+    }
+
+    .faq-answer p {
+      margin: 0;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 2;
+    }
+
+    /* =========================================================
+       CONTACT
+       ========================================================= */
+
+    .contact-section {
+      padding-top: 20px;
+      padding-bottom: 125px;
+    }
+
+    .contact-panel {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(45px, 7vw, 100px);
+      min-height: 540px;
+      overflow: hidden;
+      padding: clamp(38px, 6.5vw, 82px);
+      border: 1px solid rgba(127, 212, 255, .16);
+      border-radius: 20px;
+      background:
+        linear-gradient(
+          130deg,
+          rgba(17, 39, 85, .48),
+          rgba(5, 13, 37, .95) 55%,
+          rgba(6, 15, 39, .8)
+        );
+      box-shadow:
+        inset 0 1px rgba(255, 255, 255, .055);
+    }
+
+    .contact-panel::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: -320px;
+      left: -260px;
+      width: 850px;
+      height: 850px;
+      border-radius: 50%;
+      background:
+        radial-gradient(
+          circle,
+          rgba(31, 162, 255, .19),
+          rgba(31, 162, 255, .065) 35%,
+          transparent 68%
+        );
+      pointer-events: none;
+    }
+
+    .contact-panel::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 200px;
+      height: 200px;
+      background:
+        radial-gradient(
+          circle at top right,
+          rgba(31, 162, 255, .13),
+          transparent 72%
+        );
+      pointer-events: none;
+    }
+
+    .contact-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .contact-copy .eyebrow {
+      margin-bottom: 26px;
+    }
+
+    .contact-title {
+      max-width: 490px;
+      margin-bottom: 22px;
+      font-size: clamp(42px, 4.5vw, 64px);
+      line-height: 1.05;
+      letter-spacing: -.055em;
+      text-wrap: balance;
+    }
+
+    .contact-lead {
+      max-width: 345px;
+      margin-bottom: 40px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.95;
+    }
+
+    .contact-email-label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text-dim);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .03em;
+    }
+
+    .contact-email {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ice);
+      font-family: var(--display);
+      font-size: clamp(16px, 1.7vw, 20px);
+      font-weight: 400;
+      letter-spacing: -.025em;
+      overflow-wrap: anywhere;
+      transition: color .2s ease;
+    }
+
+    .contact-email:hover {
+      color: #fff;
+    }
+
+    .contact-email svg {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      stroke: currentColor;
+    }
+
+    .contact-form {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 19px;
+      width: 100%;
+      align-self: center;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .form-field label {
+      color: rgba(241, 245, 255, .85);
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .form-field input,
+    .form-field textarea {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid rgba(255, 255, 255, .17);
+      border-radius: 6px;
+      outline: none;
+      background: rgba(1, 6, 23, .38);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 450;
+      line-height: 1.6;
+      transition:
+        border-color .2s ease,
+        box-shadow .2s ease,
+        background .2s ease;
+    }
+
+    .form-field input {
+      height: 49px;
+      padding: 13px 15px;
+    }
+
+    .form-field textarea {
+      min-height: 121px;
+      padding: 13px 15px;
+      resize: vertical;
+    }
+
+    .form-field input::placeholder,
+    .form-field textarea::placeholder {
+      color: rgba(226, 233, 255, .31);
+    }
+
+    .form-field input:hover,
+    .form-field textarea:hover {
+      border-color: rgba(255, 255, 255, .32);
+    }
+
+    .form-field input:focus,
+    .form-field textarea:focus {
+      border-color: var(--ice);
+      outline: 2px solid var(--ice);
+      outline-offset: 2px;
+      background: rgba(1, 6, 23, .55);
+    }
+
+    .form-field input[aria-invalid="true"],
+    .form-field textarea[aria-invalid="true"] {
+      border-color: #ff858e;
+      box-shadow: 0 0 0 2px rgba(255, 100, 115, .1);
+    }
+
+    .form-field input:user-invalid,
+    .form-field textarea:user-invalid {
+      border-color: #ff858e;
+    }
+
+    .field-error {
+      display: none;
+      margin-top: -4px;
+      color: #ff9ca4;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .form-field:has([aria-invalid="true"]) .field-error {
+      display: block;
+    }
+
+    .form-note {
+      display: none;
+      margin: -1px 0 0;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 126, 140, .3);
+      border-radius: 6px;
+      background: rgba(255, 85, 105, .08);
+      color: #ffadb6;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .form-note.is-visible {
+      display: block;
+    }
+
+    .contact-submit {
+      width: 100%;
+      min-height: 51px;
+      margin-top: 2px;
+      font-size: 11px;
+    }
+
+    /*
+      htmlhost.co's native form endpoint provides the result.
+      No JavaScript submit handler is used.
+    */
+
+    [data-hh-form-msg] {
+      display: none;
+      margin-top: 2px;
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 7px;
+      color: var(--text);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    [data-hh-form-msg][data-state="success"] {
+      display: block;
+      border-color: rgba(69, 218, 159, .3);
+      background: rgba(45, 179, 127, .095);
+      color: #aaf2d5;
+    }
+
+    [data-hh-form-msg][data-state="error"] {
+      display: block;
+      border-color: rgba(255, 105, 125, .3);
+      background: rgba(255, 90, 110, .09);
+      color: #ffadb6;
+    }
+
+    /* =========================================================
+       FOOTER
+       ========================================================= */
+
+    .footer {
+      position: relative;
+      padding: 0 0 30px;
+    }
+
+    .footer-main {
+      display: grid;
+      grid-template-columns: 1.8fr repeat(3, 1fr);
+      gap: 45px;
+      padding-bottom: 75px;
+    }
+
+    .footer-brand .wordmark {
+      width: 100px;
+      margin-bottom: 21px;
+    }
+
+    .footer-tagline {
+      max-width: 225px;
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 12px;
+      line-height: 1.85;
+    }
+
+    .footer-column h3 {
+      margin-bottom: 22px;
+      color: #fff;
+      font-family: var(--body);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .015em;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .footer-links a {
+      display: inline-block;
+      color: var(--text-dim);
+      font-size: 11px;
+      line-height: 1.5;
+      transition: color .2s ease;
+    }
+
+    .footer-links a:hover {
+      color: var(--ice);
+    }
+
+    .footer-rule {
+      width: 100%;
+      height: 1px;
+      background: var(--line);
+      opacity: .72;
+    }
+
+    .footer-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 25px;
+      padding-top: 27px;
+    }
+
+    .footer-copyright {
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 10px;
+    }
+
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 30px;
+      color: rgba(235, 241, 255, .7);
+      font-size: 10px;
+      font-weight: 600;
+      transition: color .2s ease;
+    }
+
+    .back-to-top:hover {
+      color: var(--ice);
+    }
+
+    .back-to-top span {
+      display: inline-block;
+      font-size: 14px;
+      transition: transform .25s ease;
+    }
+
+    .back-to-top:hover span {
+      transform: translateY(-4px);
+    }
+
+    /* =========================================================
+       TABLET
+       ========================================================= */
+
+    @media (max-width: 980px) {
+      .container {
+        width: min(calc(100% - 48px), var(--container));
+      }
+
+      .section-divider {
+        width: calc(100% - 48px);
+      }
+
+      .section {
+        padding-top: 95px;
+        padding-bottom: 95px;
+      }
+
+      .bento {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .bento-wide,
+      .bento-narrow {
+        grid-column: span 1;
+      }
+
+      .chat-card,
+      .followup-card {
+        min-height: 470px;
+      }
+
+      .chat-window {
+        width: calc(100% - 40px);
+        margin-top: 31px;
+      }
+
+      .timeline {
+        margin-left: 30px;
+      }
+
+      .inbox-card,
+      .insights-card {
+        min-height: 390px;
+      }
+
+      .card-title {
+        font-size: 24px;
+      }
+
+      .pricing-grid {
+        gap: 11px;
+      }
+
+      .price-card {
+        padding: 25px 21px;
+      }
+
+      .price-amount {
+        font-size: 46px;
+      }
+
+      .price-amount.custom {
+        font-size: 40px;
+      }
+
+      .contact-panel {
+        gap: 45px;
+        padding: 48px;
+      }
+
+      .footer-main {
+        grid-template-columns: 1.5fr repeat(3, 1fr);
+        gap: 25px;
+      }
+    }
+
+    /* =========================================================
+       MOBILE
+       ========================================================= */
+
+    @media (max-width: 640px) {
+      :root {
+        --container: 100%;
+      }
+
+      body {
+        font-size: 13px;
+      }
+
+      .container {
+        width: calc(100% - 36px);
+      }
+
+      .section-divider {
+        width: calc(100% - 36px);
+      }
+
+      .masthead {
+        width: min(68%, 310px);
+        padding-top: max(calc(25 * var(--u)), 19px);
+      }
+
+      .masthead-logo .wordmark {
+        width: max(calc(78 * var(--u)), 72px);
+      }
+
+      .masthead-rule {
+        margin-top: max(calc(18 * var(--u)), 13px);
+      }
+
+      .masthead-nav {
+        min-height: 39px;
+      }
+
+      .masthead-nav a {
+        font-size: 10px;
+      }
+
+      .hero-title {
+        font-size: max(calc(68 * var(--u)), 34px);
+        letter-spacing: -.06em;
+      }
+
+      .hero-subhead {
+        font-size: 10px;
+        letter-spacing: -.02em;
+      }
+
+      .hero-video-field {
+        height: max(calc(290 * var(--u)), 85px);
+        margin-top: calc(-75 * var(--u));
+      }
+
+      .hero-horizon::after {
+        width: 90%;
+      }
+
+      .hero-video {
+        width: 160%;
+        left: -30%;
+        max-width: none;
+        object-position: center;
+      }
+
+      .mini-nav {
+        top: 10px;
+        width: calc(100% - 20px);
+        min-height: 58px;
+        gap: 10px;
+        padding: 7px 9px 7px 16px;
+      }
+
+      .mini-nav .wordmark {
+        width: 56px;
+      }
+
+      .mini-nav-links {
+        gap: 15px;
+      }
+
+      .mini-nav-links a {
+        font-size: 9px;
+      }
+
+      .mini-nav .button {
+        min-height: 36px;
+        padding: 8px 11px;
+        font-size: 9px;
+      }
+
+      .mini-nav .button .button-arrow {
+        display: none;
+      }
+
+      .section {
+        padding-top: 83px;
+        padding-bottom: 83px;
+      }
+
+      .section-heading {
+        margin-bottom: 40px;
+      }
+
+      .eyebrow {
+        margin-bottom: 18px;
+        font-size: 10px;
+      }
+
+      .section-title {
+        margin-bottom: 18px;
+        font-size: clamp(37px, 9vw, 49px);
+      }
+
+      .section-lead {
+        max-width: 350px;
+        font-size: 12px;
+        line-height: 1.85;
+      }
+
+      .bento {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+
+      .bento-wide,
+      .bento-narrow {
+        grid-column: 1;
+      }
+
+      .bento-card {
+        border-radius: 14px;
+      }
+
+      .bento-content {
+        padding: 28px 27px 0;
+      }
+
+      .card-title {
+        font-size: 25px;
+      }
+
+      .card-description {
+        font-size: 11px;
+      }
+
+      .chat-card {
+        min-height: 465px;
+      }
+
+      .chat-window {
+        width: min(calc(100% - 48px), 380px);
+        margin-top: 30px;
+      }
+
+      .followup-card {
+        min-height: 395px;
+      }
+
+      .timeline {
+        gap: 29px;
+        margin: 36px 0 0 28px;
+      }
+
+      .timeline::before {
+        bottom: 48px;
+      }
+
+      .inbox-card {
+        min-height: 375px;
+      }
+
+      .inbox-list {
+        width: calc(100% - 54px);
+        margin-top: 27px;
+      }
+
+      .insights-card {
+        min-height: 365px;
+      }
+
+      .insights-chart {
+        margin-inline: 28px;
+      }
+
+      .insights-note {
+        margin-inline: 28px;
+      }
+
+      .pricing-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      .price-card {
+        min-height: 0;
+        padding: 29px;
+      }
+
+      .price-card.featured {
+        order: -1;
+      }
+
+      .price-description {
+        min-height: 0;
+      }
+
+      .price-features {
+        margin-bottom: 35px;
+      }
+
+      .price-card .button {
+        min-height: 48px;
+      }
+
+      .pricing-footnote {
+        max-width: 260px;
+        margin-inline: auto;
+        line-height: 1.8;
+      }
+
+      .faq-container {
+        width: calc(100% - 36px);
+      }
+
+      .faq-heading {
+        margin-bottom: 35px;
+      }
+
+      .faq-item summary {
+        min-height: 77px;
+        padding: 22px 2px;
+        font-size: 18px;
+      }
+
+      .faq-answer {
+        padding: 0 35px 24px 2px;
+      }
+
+      .faq-answer p {
+        font-size: 11px;
+      }
+
+      .contact-section {
+        padding-top: 18px;
+        padding-bottom: 85px;
+      }
+
+      .contact-panel {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+        min-height: 0;
+        padding: 35px 25px;
+        border-radius: 16px;
+      }
+
+      .contact-title {
+        max-width: 330px;
+        font-size: clamp(41px, 9vw, 54px);
+      }
+
+      .contact-lead {
+        margin-bottom: 26px;
+        font-size: 12px;
+      }
+
+      .contact-form {
+        gap: 17px;
+      }
+
+      .footer-main {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 38px 16px;
+        padding-bottom: 49px;
+      }
+
+      .footer-brand {
+        grid-column: 1 / -1;
+      }
+
+      .footer-tagline {
+        max-width: 260px;
+      }
+
+      .footer-column h3 {
+        margin-bottom: 18px;
+      }
+
+      .footer-links {
+        gap: 14px;
+      }
+
+      .footer-links a {
+        font-size: 10px;
+      }
+
+      .footer-bottom {
+        align-items: flex-start;
+        padding-top: 22px;
+      }
+
+      .footer-copyright,
+      .back-to-top {
+        font-size: 9px;
+      }
+    }
+
+    /* =========================================================
+       VERY SMALL PHONES
+       ========================================================= */
+
+    @media (max-width: 360px) {
+      .hero-title {
+        font-size: 32px;
+      }
+
+      .hero-subhead {
+        font-size: 9px;
+      }
+
+      .mini-nav {
+        gap: 8px;
+      }
+
+      .mini-nav .wordmark {
+        width: 48px;
+      }
+
+      .mini-nav-links {
+        gap: 11px;
+      }
+
+      .mini-nav-links a {
+        font-size: 8px;
+      }
+
+      .mini-nav .button {
+        padding-inline: 9px;
+        font-size: 8px;
+      }
+
+      .chat-window {
+        width: calc(100% - 28px);
+        padding-inline: 14px;
+      }
+
+      .chat-bubble {
+        font-size: 9px;
+      }
+
+      .contact-panel {
+        padding-inline: 21px;
+      }
+    }
+
+    /* =========================================================
+       SHORT VIEWPORTS
+       Preserve exactly one viewport hero.
+       ========================================================= */
+
+    @media (max-height: 600px) {
+      .masthead {
+        padding-top: 12px;
+      }
+
+      .masthead-rule {
+        margin-top: 10px;
+      }
+
+      .masthead-nav {
+        min-height: 32px;
+      }
+
+      .hero-subhead {
+        margin-top: 10px;
+      }
+
+      .hero-actions {
+        margin-top: 10px;
+      }
+
+      .hero-button {
+        min-height: 35px;
+        padding-block: 8px;
+      }
+
+      .hero-explore {
+        min-height: 23px;
+        margin-top: 4px;
+      }
+
+      .hero-video-field {
+        height: max(calc(170 * var(--u)), 45px);
+        margin-top: 0;
+      }
+    }
+
+    @media (max-height: 430px) {
+      .hero-title {
+        font-size: max(calc(51 * var(--u)), 25px);
+      }
+
+      .hero-subhead {
+        font-size: 9px;
+      }
+
+      .masthead-logo .wordmark {
+        width: 62px;
+      }
+
+      .masthead {
+        padding-top: 7px;
+      }
+
+      .masthead-rule {
+        margin-top: 6px;
+      }
+
+      .masthead-nav {
+        min-height: 26px;
+      }
+
+      .hero-video-field {
+        height: 36px;
+        margin-top: 0;
+      }
+    }
+
+    /* =========================================================
+       TOUCH TARGETS
+       ========================================================= */
+
+    @media (pointer: coarse) {
+      .masthead-nav a {
+        min-height: 40px;
+      }
+
+      .mini-nav-links a {
+        min-height: 44px;
+      }
+
+      .footer-links a {
+        min-height: 30px;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .back-to-top {
+        min-height: 44px;
+      }
+
+      .hero-explore {
+        min-height: 44px;
+      }
+
+      .faq-item summary {
+        min-height: 75px;
+      }
+    }
+
+    /* =========================================================
+       REDUCED MOTION
+       ========================================================= */
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        transition-delay: 0ms !important;
+      }
+
+      .intro .masthead-logo,
+      .intro .masthead-nav,
+      .intro .hero-subhead,
+      .intro .hero-actions,
+      .intro .hero-explore {
+        opacity: 1 !important;
+      }
+
+      .intro .masthead-rule {
+        transform: none !important;
+      }
+
+      .intro .hero-line-inner {
+        transform: none !important;
+      }
+
+      .reveal-ready .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+
+      .hero-video {
+        opacity: .18;
+      }
+    }
+  </style>
+</head>
+
+<body id="top">
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- =======================================================
+       SHARED SVG SYMBOLS
+       ======================================================= -->
+
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="0"
+    height="0"
+    aria-hidden="true"
+    focusable="false"
+    style="position:absolute;overflow:hidden"
+  >
+    <symbol id="core-wordmark" viewBox="0 0 170 44">
+      <!-- C -->
+      <path d="M23.4 8.2C14.7 8.2 8.2 14.4 8.2 22.1S14.7 36 23.4 36c4.9 0 8.9-1.6 12-5l-4.8-5.2c-2 2.2-4.2 3.3-7 3.3-4.4 0-7.4-3.2-7.4-7.9s3-7.9 7.4-7.9c2.8 0 5 1.1 7 3.3l4.8-5.2c-3.1-3.4-7.1-5.2-12-5.2Z"/>
+      <!-- o -->
+      <path d="M48.7 14.2c-6.7 0-11.5 4.6-11.5 10.9S42 36 48.7 36c6.8 0 11.6-4.6 11.6-10.9s-4.8-10.9-11.6-10.9Zm0 6.7c2.8 0 4.5 1.7 4.5 4.2s-1.7 4.2-4.5 4.2-4.5-1.7-4.5-4.2 1.7-4.2 4.5-4.2Z"/>
+      <!-- r -->
+      <path d="M64.2 14.7h7.1v3.1c1.6-2.4 4.2-3.6 7.7-3.6v7.1c-.6-.1-1.1-.1-1.7-.1-3.8 0-5.8 2-5.8 6.2v8.1h-7.3V14.7Z"/>
+      <!-- e -->
+      <path d="M92.8 14.2c-6.7 0-11.4 4.6-11.4 10.9 0 6.4 4.8 10.9 12.2 10.9 4.1 0 7.4-1.3 9.6-3.8l-3.9-4.4c-1.6 1.5-3.2 2.1-5.4 2.1-3.1 0-5-1.3-5.5-3.6h15.9c.1-.6.1-1.2.1-1.8 0-6.4-4.5-10.3-10.8-10.3Zm-4.5 8.5c.4-2.1 2-3.5 4.5-3.5 2.4 0 4 1.4 4.3 3.5h-8.8Z"/>
+      <!-- signature period -->
+      <path d="M117.4 27.4h8.2v8.1h-8.2z"/>
+    </symbol>
+
+    <symbol id="icon-arrow-up-right" viewBox="0 0 24 24">
+      <path
+        d="M5 19 19 5M7 5h12v12"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </symbol>
+
+    <symbol id="icon-check" viewBox="0 0 16 16">
+      <path d="m3 8 3.1 3.1L13 4.5"/>
+    </symbol>
+
+    <symbol id="icon-message" viewBox="0 0 24 24">
+      <path
+        d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-3.4A7.5 7.5 0 1 1 20 11.5Z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linejoin="round"
+      />
+    </symbol>
+
+    <symbol id="icon-mail" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </symbol>
+
+    <symbol id="icon-camera" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="icon-phone" viewBox="0 0 24 24">
+      <path
+        d="M5 19.5 6.2 16A8.5 8.5 0 1 1 9 18.1L5 19.5Z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M9 8.5c.5 3.1 2.1 4.7 5.2 5.5l1.5-1.3 1.8 1.1c-.3 1.3-1.4 2.2-2.8 2.1-4.1-.2-7.3-3.6-7.4-7.5 0-1.3.9-2.4 2.1-2.7L9 8.5Z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.2"
+        stroke-linejoin="round"
+      />
+    </symbol>
+  </svg>
+
+  <!-- =======================================================
+       STICKY MINI NAVIGATION
+       ======================================================= -->
+
+  <nav class="mini-nav" id="mini-nav" aria-label="Quick navigation" aria-hidden="true" inert>
+
+    <a href="#top" class="wordmark" aria-label="Core — Back to top">
+      <svg viewBox="0 0 170 44" role="img" aria-label="Core">
+        <use href="#core-wordmark"></use>
+      </svg>
+    </a>
+
+    <div class="mini-nav-links">
+      <a href="#platform" data-spy="platform">Platform</a>
+      <a href="#pricing" data-spy="pricing">Pricing</a>
+      <a href="#faq" data-spy="faq">FAQ</a>
+    </div>
+
+    <a class="button" href="#contact">
+      See it in action
+      <svg class="button-arrow" viewBox="0 0 24 24" aria-hidden="true">
+        <use href="#icon-arrow-up-right"></use>
+      </svg>
+    </a>
+
+  </nav>
+
+  <!-- =======================================================
+       HERO
+       ======================================================= -->
+
+  <header class="hero" id="hero">
+
+    <div class="masthead">
+
+      <div class="masthead-logo">
+        <a href="#top" class="wordmark" aria-label="Core home">
+          <svg viewBox="0 0 170 44" role="img" aria-label="Core">
+            <use href="#core-wordmark"></use>
+          </svg>
+        </a>
+      </div>
+
+      <div class="masthead-rule" aria-hidden="true"></div>
+
+      <nav class="masthead-nav" aria-label="Main navigation">
+        <a href="#platform">Platform</a>
+        <a href="#faq">FAQ</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+    </div>
+
+    <div class="hero-spacer" aria-hidden="true"></div>
+
+    <div class="hero-copy">
+
+      <h1 class="hero-title">
+        <span class="hero-line">
+          <span class="hero-line-inner">Turn every question</span>
+        </span>
+        <span class="hero-line">
+          <span class="hero-line-inner">into a new customer.</span>
+        </span>
+      </h1>
+
+      <p class="hero-subhead">
+        <span>Reply&nbsp;in&nbsp;seconds.</span>
+        <span>Follow&nbsp;up&nbsp;on&nbsp;autopilot.</span>
+      </p>
+
+      <div class="hero-actions">
+        <a class="button hero-button" href="#contact">
+          See it in action
+          <svg class="button-arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-arrow-up-right"></use>
+          </svg>
+        </a>
+      </div>
+
+      <a class="hero-explore" href="#platform">
+        Explore the platform
+        <span class="explore-arrow" aria-hidden="true">↓</span>
+      </a>
+
+    </div>
+
+    <div class="hero-spacer" aria-hidden="true"></div>
+
+    <div class="hero-video-field" aria-hidden="true">
+
+      <div class="hero-video-glow"></div>
+
+      <div class="hero-video-frame">
+
+        <!--
+          Public-domain / CC0 sample video hosted by MDN.
+          The color grading, crop, overlays, and blue glow
+          transform the footage into an atmospheric video field.
+          Replace the source with your preferred CC0 abstract
+          ocean/horizon video whenever desired.
+        -->
+
+        <video
+          class="hero-video"
+          id="hero-video"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"
+          disablepictureinpicture
+          disableremoteplayback
+        >
+          <source
+            src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+            type="video/mp4"
+          >
+        </video>
+
+        <div class="hero-video-overlay"></div>
+        <div class="hero-horizon"></div>
+        <div class="hero-video-grain"></div>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <!-- =======================================================
+       MAIN
+       ======================================================= -->
+
+  <main id="main">
+
+    <!-- =====================================================
+         PLATFORM
+         ===================================================== -->
+
+    <section class="section platform-section" id="platform" aria-labelledby="platform-title">
+
+      <div class="container">
+
+        <div class="section-heading reveal">
+
+          <div class="eyebrow">Platform</div>
+
+          <h2 class="section-title" id="platform-title">
+            Every conversation,<br>
+            answered before it goes cold.
+          </h2>
+
+          <p class="section-lead">
+            Your best opportunities start with a question.
+            Core makes sure every one gets the attention it deserves,
+            from the first hello to the final yes.
+          </p>
+
+        </div>
+
+        <div class="bento">
+
+          <!-- CARD 01 -->
+
+          <article class="bento-card bento-wide chat-card reveal" style="--d:0ms">
+
+            <div class="bento-content">
+
+              <span class="card-number">01 / ALWAYS ON</span>
+
+              <h3 class="card-title">
+                Instant replies,<br>
+                day and night.
+              </h3>
+
+              <p class="card-description">
+                Great conversations shouldn't have to wait for business hours.
+              </p>
+
+            </div>
+
+            <div class="chat-window" aria-label="Example of an automated customer conversation">
+
+              <div class="chat-topbar">
+
+                <div class="chat-avatar" aria-hidden="true">C</div>
+
+                <div class="chat-contact">
+                  <strong>Core Assistant</strong>
+                  <span>Here whenever you need us</span>
+                </div>
+
+                <div class="online-dot" aria-label="Online"></div>
+
+              </div>
+
+              <div class="chat-messages">
+
+                <div class="chat-bubble incoming">
+                  Hi! How long does delivery usually take?
+                </div>
+
+                <div class="chat-bubble incoming">
+                  And can I book a consultation?
+                </div>
+
+                <div class="chat-bubble outgoing">
+                  Yes, 3 to 5 days. Want me to hold a spot for you?
+                </div>
+
+                <div class="reply-meta">
+                  Replied in 4s · Just now
+                </div>
+
+                <div class="booking-chip">
+                  <span class="booking-check" aria-hidden="true">✓</span>
+                  Booked for Thursday, 2:30 pm
+                </div>
+
+              </div>
+
+            </div>
+
+          </article>
+
+          <!-- CARD 02 -->
+
+          <article class="bento-card bento-narrow followup-card reveal" style="--d:100ms">
+
+            <div class="bento-content">
+
+              <span class="card-number">02 / STAY CLOSE</span>
+
+              <h3 class="card-title">
+                Follow-ups that<br>
+                feel human.
+              </h3>
+
+              <p class="card-description">
+                Thoughtful timing. Personal messages. No awkward chasing.
+              </p>
+
+            </div>
+
+            <div class="timeline" aria-label="Automated follow-up timeline">
+
+              <div class="timeline-item">
+
+                <div class="timeline-dot" aria-hidden="true"></div>
+
+                <div class="timeline-copy">
+                  <span class="timeline-day">Day 0</span>
+                  <strong>Instant reply</strong>
+                  <small>Every question gets an answer.</small>
+                </div>
+
+              </div>
+
+              <div class="timeline-item">
+
+                <div class="timeline-dot" aria-hidden="true"></div>
+
+                <div class="timeline-copy">
+                  <span class="timeline-day">Day 1</span>
+                  <strong>Friendly nudge</strong>
+                  <small>A little reminder, right on time.</small>
+                </div>
+
+              </div>
+
+              <div class="timeline-item">
+
+                <div class="timeline-dot" aria-hidden="true"></div>
+
+                <div class="timeline-copy">
+                  <span class="timeline-day">Day 3</span>
+                  <strong>Offer sent</strong>
+                  <small>Keep the conversation moving.</small>
+                </div>
+
+              </div>
+
+            </div>
+
+          </article>
+
+          <!-- CARD 03 -->
+
+          <article class="bento-card bento-narrow inbox-card reveal" style="--d:50ms">
+
+            <div class="bento-content">
+
+              <span class="card-number">03 / ALL TOGETHER</span>
+
+              <h3 class="card-title">
+                One shared<br>
+                inbox.
+              </h3>
+
+              <p class="card-description">
+                Every conversation, from everywhere, finally in one place.
+              </p>
+
+            </div>
+
+            <div class="inbox-list" aria-label="Example inbox channel activity">
+
+              <div class="inbox-item">
+
+                <span class="inbox-name">
+                  <span class="inbox-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <use href="#icon-message"></use>
+                    </svg>
+                  </span>
+                  Website chat
+                </span>
+
+                <span class="inbox-count">12</span>
+
+              </div>
+
+              <div class="inbox-item">
+
+                <span class="inbox-name">
+                  <span class="inbox-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <use href="#icon-mail"></use>
+                    </svg>
+                  </span>
+                  Email
+                </span>
+
+                <span class="inbox-count">8</span>
+
+              </div>
+
+              <div class="inbox-item">
+
+                <span class="inbox-name">
+                  <span class="inbox-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <use href="#icon-camera"></use>
+                    </svg>
+                  </span>
+                  Instagram
+                </span>
+
+                <span class="inbox-count">5</span>
+
+              </div>
+
+              <div class="inbox-item">
+
+                <span class="inbox-name">
+                  <span class="inbox-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <use href="#icon-phone"></use>
+                    </svg>
+                  </span>
+                  WhatsApp
+                </span>
+
+                <span class="inbox-count">3</span>
+
+              </div>
+
+            </div>
+
+          </article>
+
+          <!-- CARD 04 -->
+
+          <article class="bento-card bento-wide insights-card reveal" style="--d:150ms">
+
+            <div class="bento-content">
+
+              <span class="card-number">04 / THE BIG PICTURE</span>
+
+              <h3 class="card-title">
+                See what turns hellos<br>
+                into customers.
+              </h3>
+
+              <p class="card-description">
+                Clear insights into what's working, and what's working even better.
+              </p>
+
+            </div>
+
+            <div class="insights-chart" role="img" aria-label="Illustrative seven-day chart showing increasing booked calls">
+
+              <div class="chart-grid">
+
+                <div class="chart-bar" style="--h:38%"></div>
+                <div class="chart-bar" style="--h:53%"></div>
+                <div class="chart-bar" style="--h:47%"></div>
+                <div class="chart-bar" style="--h:69%"></div>
+                <div class="chart-bar" style="--h:61%"></div>
+                <div class="chart-bar" style="--h:82%"></div>
+                <div class="chart-bar" style="--h:100%"></div>
+
+              </div>
+
+              <div class="chart-labels" aria-hidden="true">
+                <span>Mon</span>
+                <span>Tue</span>
+                <span>Wed</span>
+                <span>Thu</span>
+                <span>Fri</span>
+                <span>Sat</span>
+                <span>Sun</span>
+              </div>
+
+            </div>
+
+            <div class="insights-note">
+
+              <span class="insights-badge">↗ +37%</span>
+
+              <span class="insights-copy">
+                <strong>More booked calls</strong>
+                <small>Illustrative results · Last 7 days</small>
+              </span>
+
+            </div>
+
+          </article>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <div class="section-divider" aria-hidden="true"></div>
+
+    <!-- =====================================================
+         PRICING
+         ===================================================== -->
+
+    <section class="section pricing-section" id="pricing" aria-labelledby="pricing-title">
+
+      <div class="container">
+
+        <div class="section-heading pricing-heading reveal">
+
+          <div class="eyebrow">Pricing</div>
+
+          <h2 class="section-title" id="pricing-title">
+            Simple plans that<br>
+            grow with you.
+          </h2>
+
+          <p class="section-lead">
+            Start small, think big. Everything you need to turn more
+            conversations into meaningful customer relationships.
+          </p>
+
+        </div>
+
+        <div class="pricing-grid">
+
+          <!-- STARTER -->
+
+          <article class="price-card reveal" style="--d:0ms">
+
+            <h3 class="price-name">Starter</h3>
+
+            <p class="price-description">
+              A better way to start every conversation.
+            </p>
+
+            <div class="price-value">
+              <span class="price-amount">$0</span>
+              <span class="price-period">/ month</span>
+            </div>
+
+            <ul class="price-features">
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                1 connected channel
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                100 conversations a month
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Instant AI replies
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Email support
+              </li>
+
+            </ul>
+
+            <a class="button button-ghost" href="#contact">
+              Get started free
+              <svg class="button-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-arrow-up-right"></use>
+              </svg>
+            </a>
+
+          </article>
+
+          <!-- GROWTH -->
+
+          <article class="price-card featured reveal" style="--d:100ms">
+
+            <div class="popular-label">Most popular</div>
+
+            <h3 class="price-name">Growth</h3>
+
+            <p class="price-description">
+              For businesses ready to turn momentum into growth.
+            </p>
+
+            <div class="price-value">
+              <span class="price-amount">$49</span>
+              <span class="price-period">/ month</span>
+            </div>
+
+            <ul class="price-features">
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                All communication channels
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Unlimited conversations
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Smart automated follow-ups
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Weekly performance insights
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Priority email support
+              </li>
+
+            </ul>
+
+            <a class="button" href="#contact">
+              Start growing
+              <svg class="button-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-arrow-up-right"></use>
+              </svg>
+            </a>
+
+          </article>
+
+          <!-- SCALE -->
+
+          <article class="price-card reveal" style="--d:200ms">
+
+            <h3 class="price-name">Scale</h3>
+
+            <p class="price-description">
+              More people, more customers, more possibilities.
+            </p>
+
+            <div class="price-value">
+              <span class="price-amount custom">Custom</span>
+            </div>
+
+            <ul class="price-features">
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Everything in Growth
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Team roles and approvals
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Advanced team workflows
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Dedicated onboarding
+              </li>
+
+              <li>
+                <span class="feature-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><use href="#icon-check"></use></svg>
+                </span>
+                Priority support
+              </li>
+
+            </ul>
+
+            <a class="button button-ghost" href="#contact">
+              Talk to our team
+              <svg class="button-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-arrow-up-right"></use>
+              </svg>
+            </a>
+
+          </article>
+
+        </div>
+
+        <p class="pricing-footnote reveal">
+          No complicated commitments. Just better conversations.
+        </p>
+
+      </div>
+
+    </section>
+
+    <div class="section-divider" aria-hidden="true"></div>
+
+    <!-- =====================================================
+         FAQ
+         ===================================================== -->
+
+    <section class="section faq-section" id="faq" aria-labelledby="faq-title">
+
+      <div class="faq-container">
+
+        <div class="section-heading faq-heading reveal">
+
+          <div class="eyebrow">FAQ</div>
+
+          <h2 class="section-title" id="faq-title">
+            Questions, answered.
+          </h2>
+
+          <p class="section-lead">
+            A little more clarity before we get the conversation started.
+          </p>
+
+        </div>
+
+        <div class="faq-list">
+
+          <details class="faq-item reveal" style="--d:0ms">
+
+            <summary>
+              <span>Will customers know they're talking to an AI?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </summary>
+
+            <div class="faq-answer">
+              <p>
+                Core is designed to communicate naturally while keeping things
+                transparent. You can introduce it as your AI assistant,
+                customize its tone, and decide how it represents your business.
+                The goal isn't to pretend to be human. It's to make every
+                interaction genuinely helpful.
+              </p>
+            </div>
+
+          </details>
+
+          <details class="faq-item reveal" style="--d:50ms">
+
+            <summary>
+              <span>How long does setup take?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </summary>
+
+            <div class="faq-answer">
+              <p>
+                Most small teams can get started in a few minutes. Connect a
+                channel, add your business information, and tell Core how you'd
+                like it to respond. You can refine its answers and add more
+                channels as you go.
+              </p>
+            </div>
+
+          </details>
+
+          <details class="faq-item reveal" style="--d:100ms">
+
+            <summary>
+              <span>What happens when Core doesn't know an answer?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </summary>
+
+            <div class="faq-answer">
+              <p>
+                Core doesn't need to guess. When a question needs a human
+                touch, it can flag the conversation and hand it over to your
+                team. Your customer stays informed, and your team gets the
+                context needed to help.
+              </p>
+            </div>
+
+          </details>
+
+          <details class="faq-item reveal" style="--d:150ms">
+
+            <summary>
+              <span>Can I review what Core says?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </summary>
+
+            <div class="faq-answer">
+              <p>
+                Absolutely. You can review conversations, refine Core's
+                knowledge, and decide which situations require approval.
+                You're always in control of your business voice and the
+                experience your customers receive.
+              </p>
+            </div>
+
+          </details>
+
+          <details class="faq-item reveal" style="--d:200ms">
+
+            <summary>
+              <span>Can I cancel at any time?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </summary>
+
+            <div class="faq-answer">
+              <p>
+                Yes. You can change or cancel your subscription whenever
+                you need to. We believe you should stay because Core is
+                helping your business grow, not because you're locked into
+                a complicated contract.
+              </p>
+            </div>
+
+          </details>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- =====================================================
+         CONTACT
+         ===================================================== -->
+
+    <section class="contact-section" id="contact" aria-labelledby="contact-title">
+
+      <div class="container">
+
+        <div class="contact-panel reveal">
+
+          <div class="contact-copy">
+
+            <div class="eyebrow">Contact</div>
+
+            <h2 class="contact-title" id="contact-title">
+              Say hello to<br>
+              your next customer.
+            </h2>
+
+            <p class="contact-lead">
+              Better conversations are just around the corner.
+              Tell us a little about your business, and let's
+              see what Core can do for you.
+            </p>
+
+            <div>
+
+              <span class="contact-email-label">
+                Prefer a good old-fashioned email?
+              </span>
+
+              <a class="contact-email" href="mailto:hello@core.example">
+                hello@core.example
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="#icon-arrow-up-right"></use>
+                </svg>
+              </a>
+
+            </div>
+
+          </div>
+
+          <!--
+            Native htmlhost.co form delivery.
+            No JavaScript submission handler.
+
+            The hosting platform handles submission and displays
+            its response through [data-hh-form-msg].
+          -->
+
+          <form
+            class="contact-form"
+            id="contact-form"
+            action="/__hh/form"
+            method="post"
+            aria-label="Contact Core"
+          >
+
+            <input type="hidden" name="_form" value="Contact">
+
+            <div class="form-field">
+
+              <label for="contact-name">Your name</label>
+
+              <input
+                id="contact-name"
+                name="name"
+                type="text"
+                placeholder="Alex Morgan"
+                autocomplete="name"
+                minlength="2"
+                maxlength="120"
+                required
+                aria-describedby="name-error"
+              >
+
+              <span class="field-error" id="name-error">
+                Please enter your name.
+              </span>
+
+            </div>
+
+            <div class="form-field">
+
+              <label for="contact-email">Work email</label>
+
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                placeholder="alex@company.com"
+                autocomplete="email"
+                maxlength="254"
+                required
+                aria-describedby="email-error"
+              >
+
+              <span class="field-error" id="email-error">
+                Please enter a valid email address.
+              </span>
+
+            </div>
+
+            <div class="form-field">
+
+              <label for="contact-message">Tell us what you're building</label>
+
+              <textarea
+                id="contact-message"
+                name="message"
+                placeholder="A little about your business and how we can help..."
+                minlength="10"
+                maxlength="4000"
+                required
+                aria-describedby="message-error"
+              ></textarea>
+
+              <span class="field-error" id="message-error">
+                Please add a message of at least 10 characters.
+              </span>
+
+            </div>
+
+            <p class="form-note" id="form-validation-note" role="alert">
+              Please check the highlighted fields and try again.
+            </p>
+
+            <button class="button contact-submit" type="submit">
+              Send your message
+              <svg class="button-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-arrow-up-right"></use>
+              </svg>
+            </button>
+
+            <div
+              data-hh-form-msg
+              role="status"
+              aria-live="polite"
+            ></div>
+
+            <div
+              aria-hidden="true"
+              style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"
+            >
+              <label>
+                Leave this field empty
+                <input
+                  type="text"
+                  name="_hh_hp"
+                  tabindex="-1"
+                  autocomplete="off"
+                >
+              </label>
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- =======================================================
+       FOOTER
+       ======================================================= -->
+
+  <footer class="footer">
+
+    <div class="container">
+
+      <div class="footer-main">
+
+        <div class="footer-brand">
+
+          <a href="#top" class="wordmark" aria-label="Core — Back to top">
+            <svg viewBox="0 0 170 44" role="img" aria-label="Core">
+              <use href="#core-wordmark"></use>
+            </svg>
+          </a>
+
+          <p class="footer-tagline">
+            Turn every question into a new customer.
+            Better conversations start here.
+          </p>
+
+        </div>
+
+        <div class="footer-column">
+
+          <h3>Product</h3>
+
+          <nav class="footer-links" aria-label="Product links">
+            <a href="#platform">Platform</a>
+            <a href="#platform">Features</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#faq">FAQs</a>
+          </nav>
+
+        </div>
+
+        <div class="footer-column">
+
+          <h3>Company</h3>
+
+          <nav class="footer-links" aria-label="Company links">
+            <a href="#contact">About Core</a>
+            <a href="#contact">Contact</a>
+            <a href="mailto:hello@core.example">Get in touch</a>
+          </nav>
+
+        </div>
+
+        <div class="footer-column">
+
+          <h3>Legal</h3>
+
+          <nav class="footer-links" aria-label="Legal information">
+            <a href="mailto:hello@core.example?subject=Privacy%20policy%20request">Privacy policy</a>
+            <a href="mailto:hello@core.example?subject=Terms%20of%20service%20request">Terms of service</a>
+            <a href="mailto:hello@core.example?subject=Data%20protection%20enquiry">Data protection</a>
+          </nav>
+
+        </div>
+
+      </div>
+
+      <div class="footer-rule" aria-hidden="true"></div>
+
+      <div class="footer-bottom">
+
+        <p class="footer-copyright">
+          © <span id="footer-year">2026</span> Core. All rights reserved.
+        </p>
+
+        <a href="#top" class="back-to-top">
+          Back to top
+          <span aria-hidden="true">↑</span>
+        </a>
+
+      </div>
+
+    </div>
+
+  </footer>
+
+  <!-- =======================================================
+       JAVASCRIPT — VANILLA ONLY
+       ======================================================= -->
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================
+         CONFIGURATION
+         ===================================================== */
+
+      var root = document.documentElement;
+
+      var motionQuery = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      );
+
+      var reducedMotion = motionQuery.matches;
+
+      var hero = document.getElementById("hero");
+      var video = document.getElementById("hero-video");
+      var miniNav = document.getElementById("mini-nav");
+
+      var introStarted = false;
+      var introFinished = false;
+
+      var INTRO_CAP = 900;
+
+      /* =====================================================
+         FOOTER YEAR
+         ===================================================== */
+
+      var yearElement = document.getElementById("footer-year");
+
+      if (yearElement) {
+        yearElement.textContent = new Date().getFullYear();
+      }
+
+      /* =====================================================
+         HELPERS
+         ===================================================== */
+
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          window.setTimeout(resolve, ms);
+        });
+      }
+
+      function motionAllowed() {
+        return !motionQuery.matches;
+      }
+
+      function removeIntroGate() {
+        root.classList.remove("intro");
+
+        if (window.__coreIntroFailsafe) {
+          window.clearTimeout(window.__coreIntroFailsafe);
+          window.__coreIntroFailsafe = null;
+        }
+      }
+
+      function animateElement(element, frames, options) {
+        if (!element || !Element.prototype.animate) {
+          return null;
+        }
+
+        var animation = element.animate(frames, options);
+
+        /*
+          Commit final visual state before removing the
+          intro gate. CSS then takes over normally.
+        */
+
+        animation.finished.catch(function () {});
+
+        return animation;
+      }
+
+      /* =====================================================
+         HERO ENTRANCE
+         Web Animations API
+         ===================================================== */
+
+      function startHeroEntrance() {
+        if (introStarted || introFinished) {
+          return;
+        }
+
+        introStarted = true;
+
+        if (!motionAllowed() || !Element.prototype.animate) {
+          removeIntroGate();
+          introFinished = true;
+          return;
+        }
+
+        var logo = document.querySelector(".masthead-logo");
+        var rule = document.querySelector(".masthead-rule");
+        var nav = document.querySelector(".masthead-nav");
+
+        var lines = Array.prototype.slice.call(
+          document.querySelectorAll(".hero-line-inner")
+        );
+
+        var subhead = document.querySelector(".hero-subhead");
+        var actions = document.querySelector(".hero-actions");
+        var explore = document.querySelector(".hero-explore");
+
+        var animations = [];
+
+        var ease = "cubic-bezier(.22, 1, .36, 1)";
+
+        function add(animation) {
+          if (animation) {
+            animations.push(animation);
+          }
+        }
+
+        add(animateElement(
+          logo,
+          [
+            {
+              opacity: 0,
+              transform: "translateY(-12px)"
+            },
+            {
+              opacity: 1,
+              transform: "translateY(0)"
+            }
+          ],
+          {
+            duration: 650,
+            delay: 40,
+            easing: ease,
+            fill: "forwards"
+          }
+        ));
+
+        add(animateElement(
+          rule,
+          [
+            {
+              transform: "scaleX(0)",
+              opacity: .25
+            },
+            {
+              transform: "scaleX(1)",
+              opacity: 1
+            }
+          ],
+          {
+            duration: 780,
+            delay: 130,
+            easing: ease,
+            fill: "forwards"
+          }
+        ));
+
+        add(animateElement(
+          nav,
+          [
+            {
+              opacity: 0,
+              transform: "translateY(-8px)"
+            },
+            {
+              opacity: 1,
+              transform: "translateY(0)"
+            }
+          ],
+          {
+            duration: 650,
+            delay: 260,
+            easing: ease,
+            fill: "forwards"
+          }
+        ));
+
+        lines.forEach(function (line, index) {
+          add(animateElement(
+            line,
+            [
+              {
+                transform: "translateY(104%)"
+              },
+              {
+                transform: "translateY(0)"
+              }
+            ],
+            {
+              duration: 1050,
+              delay: 350 + (index * 135),
+              easing: ease,
+              fill: "forwards"
+            }
+          ));
+        });
+
+        add(animateElement(
+          subhead,
+          [
+            {
+              opacity: 0,
+              transform: "translateY(15px)"
+            },
+            {
+              opacity: 1,
+              transform: "translateY(0)"
+            }
+          ],
+          {
+            duration: 780,
+            delay: 750,
+            easing: ease,
+            fill: "forwards"
+          }
+        ));
+
+        add(animateElement(
+          actions,
+          [
+            {
+              opacity: 0,
+              transform: "translateY(17px)"
+            },
+            {
+              opacity: 1,
+              transform: "translateY(0)"
+            }
+          ],
+          {
+            duration: 780,
+            delay: 890,
+            easing: ease,
+            fill: "forwards"
+          }
+        ));
+
+        add(animateElement(
+          explore,
+          [
+            {
+              opacity: 0,
+              transform: "translateY(11px)"
+            },
+            {
+              opacity: 1,
+              transform: "translateY(0)"
+            }
+          ],
+          {
+            duration: 740,
+            delay: 1020,
+            easing: ease,
+            fill: "forwards"
+          }
+        ));
+
+        /*
+          Once all animations finish, release the CSS
+          intro styles in a single paint frame.
+        */
+
+        var finished = animations.map(function (animation) {
+          return animation.finished.catch(function () {});
+        });
+
+        Promise.all(finished).then(function () {
+          window.requestAnimationFrame(function () {
+            /*
+              Freeze the elements briefly at their final
+              values while the intro gate is removed.
+            */
+
+            var animatedElements = [
+              logo,
+              rule,
+              nav,
+              subhead,
+              actions,
+              explore
+            ].concat(lines);
+
+            animatedElements.forEach(function (element) {
+              if (!element) return;
+
+              element.style.opacity = "1";
+              element.style.transform =
+                element === rule ? "scaleX(1)" : "translateY(0)";
+            });
+
+            removeIntroGate();
+
+            animations.forEach(function (animation) {
+              animation.cancel();
+            });
+
+            window.requestAnimationFrame(function () {
+              animatedElements.forEach(function (element) {
+                if (!element) return;
+
+                element.style.removeProperty("opacity");
+                element.style.removeProperty("transform");
+              });
+            });
+
+            introFinished = true;
+          });
+        });
+      }
+
+      /* =====================================================
+         WAIT FOR FONTS AND FIRST VIDEO FRAME
+         Maximum wait: 900ms
+         ===================================================== */
+
+      function waitForFonts() {
+        if (!document.fonts || !document.fonts.ready) {
+          return Promise.resolve();
+        }
+
+        return document.fonts.ready.catch(function () {});
+      }
+
+      function waitForVideoFrame() {
+        return new Promise(function (resolve) {
+          if (!video) {
+            resolve();
+            return;
+          }
+
+          var settled = false;
+
+          function done() {
+            if (settled) return;
+
+            settled = true;
+
+            video.removeEventListener("loadeddata", done);
+            video.removeEventListener("canplay", done);
+            video.removeEventListener("error", done);
+
+            resolve();
+          }
+
+          if (video.readyState >= 2) {
+            if (typeof video.requestVideoFrameCallback === "function") {
+              var frameTimeout = window.setTimeout(done, 250);
+
+              try {
+                video.requestVideoFrameCallback(function () {
+                  window.clearTimeout(frameTimeout);
+                  done();
+                });
+              } catch (error) {
+                window.clearTimeout(frameTimeout);
+                done();
+              }
+            } else {
+              done();
+            }
+
+            return;
+          }
+
+          video.addEventListener("loadeddata", done, { once: true });
+          video.addEventListener("canplay", done, { once: true });
+          video.addEventListener("error", done, { once: true });
+        });
+      }
+
+      function initializeEntrance() {
+        if (!root.classList.contains("intro")) {
+          introFinished = true;
+          return;
+        }
+
+        Promise.race([
+          Promise.all([
+            waitForFonts(),
+            waitForVideoFrame()
+          ]),
+          wait(INTRO_CAP)
+        ]).then(function () {
+          if (root.classList.contains("intro")) {
+            startHeroEntrance();
+          }
+        });
+      }
+
+      /* =====================================================
+         VIDEO PLAYBACK
+         ===================================================== */
+
+      function initializeVideo() {
+        if (!video) return;
+
+        video.muted = true;
+        video.defaultMuted = true;
+        video.loop = true;
+        video.playsInline = true;
+
+        if (!motionAllowed()) {
+          video.pause();
+          return;
+        }
+
+        var playPromise = video.play();
+
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {
+            /*
+              Autoplay can be blocked by browser policy.
+              The CSS atmosphere remains as a fallback.
+            */
+          });
+        }
+      }
+
+      /* =====================================================
+         STICKY NAVIGATION
+         Show once 72% of the hero is past the viewport.
+         ===================================================== */
+
+      var miniNavVisible = false;
+      var ticking = false;
+
+      function setMiniNavVisible(visible) {
+        if (!miniNav || miniNavVisible === visible) {
+          return;
+        }
+
+        miniNavVisible = visible;
+
+        miniNav.classList.toggle("is-visible", visible);
+        miniNav.setAttribute("aria-hidden", String(!visible));
+
+        if (visible) {
+          miniNav.removeAttribute("inert");
+        } else {
+          miniNav.setAttribute("inert", "");
+        }
+      }
+
+      function updateStickyNav() {
+        if (!hero) return;
+
+        var heroHeight = hero.offsetHeight;
+        var scrollPosition = window.scrollY ||
+          document.documentElement.scrollTop ||
+          0;
+
+        var threshold = heroHeight * .72;
+
+        setMiniNavVisible(scrollPosition >= threshold);
+      }
+
+      function onScroll() {
+        if (ticking) return;
+
+        ticking = true;
+
+        window.requestAnimationFrame(function () {
+          updateStickyNav();
+          updateScrollSpy();
+          ticking = false;
+        });
+      }
+
+      /* =====================================================
+         SCROLL SPY
+         ===================================================== */
+
+      var spyIds = ["platform", "pricing", "faq"];
+
+      var spyLinks = Array.prototype.slice.call(
+        document.querySelectorAll("[data-spy]")
+      );
+
+      var spySections = spyIds.map(function (id) {
+        return document.getElementById(id);
+      }).filter(Boolean);
+
+      var currentSpy = null;
+
+      function setCurrentSpy(id) {
+        if (currentSpy === id) return;
+
+        currentSpy = id;
+
+        spyLinks.forEach(function (link) {
+          if (link.getAttribute("data-spy") === id) {
+            link.setAttribute("aria-current", "location");
+          } else {
+            link.removeAttribute("aria-current");
+          }
+        });
+      }
+
+      function updateScrollSpy() {
+        var marker = window.innerHeight * .35;
+        var active = null;
+
+        for (var i = 0; i < spySections.length; i++) {
+          var section = spySections[i];
+          var rect = section.getBoundingClientRect();
+
+          if (rect.top <= marker && rect.bottom > marker) {
+            active = section.id;
+            break;
+          }
+        }
+
+        /*
+          When between sections, keep the most recently
+          passed section active.
+        */
+
+        if (!active) {
+          for (var j = spySections.length - 1; j >= 0; j--) {
+            if (spySections[j].getBoundingClientRect().top <= marker) {
+              active = spySections[j].id;
+              break;
+            }
+          }
+        }
+
+        /*
+          Clear the active state when viewing the contact
+          section because it has no mini-nav link.
+        */
+
+        var contact = document.getElementById("contact");
+
+        if (
+          contact &&
+          contact.getBoundingClientRect().top <= marker
+        ) {
+          active = null;
+        }
+
+        setCurrentSpy(active);
+      }
+
+      /* =====================================================
+         SCROLL REVEAL
+         ===================================================== */
+
+      function initializeReveal() {
+        var elements = Array.prototype.slice.call(
+          document.querySelectorAll(".reveal")
+        );
+
+        if (
+          !motionAllowed() ||
+          !("IntersectionObserver" in window)
+        ) {
+          elements.forEach(function (element) {
+            element.classList.add("is-revealed");
+          });
+
+          return;
+        }
+
+        /*
+          The ready class is applied only once the observer
+          can actually reveal content.
+        */
+
+        root.classList.add("reveal-ready");
+
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (!entry.isIntersecting) return;
+
+              entry.target.classList.add("is-revealed");
+              observer.unobserve(entry.target);
+            });
+          },
+          {
+            root: null,
+            rootMargin: "0px 0px -45px 0px",
+            threshold: .08
+          }
+        );
+
+        elements.forEach(function (element) {
+          observer.observe(element);
+        });
+      }
+
+      /* =====================================================
+         FAQ
+         Native details elements remain keyboard accessible.
+         ===================================================== */
+
+      function initializeFAQ() {
+        var details = Array.prototype.slice.call(
+          document.querySelectorAll(".faq-item")
+        );
+
+        var easing = "cubic-bezier(.22, 1, .36, 1)";
+        var duration = 420;
+
+        details.forEach(function (detail) {
+          var summary = detail.querySelector("summary");
+          var answer = detail.querySelector(".faq-answer");
+          var animation = null;
+          var fade = null;
+          var closing = false;
+
+          if (!summary || !answer || !Element.prototype.animate) {
+            return;
+          }
+
+          function settle(open) {
+            detail.open = open;
+            detail.classList.remove("is-closing");
+            detail.style.overflow = "";
+            if (fade) {
+              fade.cancel();
+              fade = null;
+            }
+            animation = null;
+            closing = false;
+          }
+
+          /*
+            Native <details> still owns state and keyboard access;
+            we only animate the height between the two states.
+          */
+          summary.addEventListener("click", function (event) {
+            if (reducedMotion) return;
+
+            event.preventDefault();
+
+            var border = detail.offsetHeight - detail.clientHeight;
+            var start = detail.offsetHeight;
+            var shouldOpen = closing || !detail.open;
+
+            if (animation) {
+              animation.cancel();
+            }
+
+            if (fade) {
+              fade.cancel();
+              fade = null;
+            }
+
+            detail.style.overflow = "hidden";
+
+            if (shouldOpen) {
+              closing = false;
+              detail.classList.remove("is-closing");
+              detail.open = true;
+
+              var openEnd = summary.offsetHeight + answer.offsetHeight + border;
+
+              animation = detail.animate(
+                { height: [start + "px", openEnd + "px"] },
+                { duration: duration, easing: easing }
+              );
+
+              answer.animate(
+                {
+                  opacity: [0, 1],
+                  transform: ["translateY(-6px)", "none"]
+                },
+                { duration: duration, easing: easing }
+              );
+
+              animation.onfinish = function () {
+                settle(true);
+              };
+            } else {
+              closing = true;
+              detail.classList.add("is-closing");
+
+              var closedEnd = summary.offsetHeight + border;
+
+              animation = detail.animate(
+                { height: [start + "px", closedEnd + "px"] },
+                { duration: duration * 0.85, easing: easing }
+              );
+
+              fade = answer.animate(
+                { opacity: [1, 0] },
+                { duration: duration * 0.6, easing: "ease", fill: "forwards" }
+              );
+
+              animation.onfinish = function () {
+                settle(false);
+              };
+            }
+          });
+        });
+      }
+
+      /* =====================================================
+         CONTACT FORM VALIDATION
+
+         Important:
+         - No JavaScript submit handler.
+         - Native browser validation blocks invalid submits.
+         - htmlhost.co processes valid form submissions.
+         - We only provide accessible invalid-field feedback.
+         ===================================================== */
+
+      function initializeFormValidation() {
+        var form = document.getElementById("contact-form");
+
+        if (!form) return;
+
+        var fields = Array.prototype.slice.call(
+          form.querySelectorAll(
+            'input[name="name"], input[name="email"], textarea[name="message"]'
+          )
+        );
+
+        var note = document.getElementById(
+          "form-validation-note"
+        );
+
+        function updateField(field) {
+          var value = field.value.trim();
+
+          /*
+            Remove leading/trailing whitespace from validation
+            calculations without editing the user's input.
+          */
+
+          var invalid = !field.validity.valid;
+
+          if (
+            field.name === "name" &&
+            value.length < 2
+          ) {
+            invalid = true;
+          }
+
+          if (
+            field.name === "message" &&
+            value.length < 10
+          ) {
+            invalid = true;
+          }
+
+          if (invalid) {
+            field.setAttribute("aria-invalid", "true");
+          } else {
+            field.removeAttribute("aria-invalid");
+          }
+
+          return !invalid;
+        }
+
+        function updateNote() {
+          var hasInvalid = fields.some(function (field) {
+            return field.getAttribute("aria-invalid") === "true";
+          });
+
+          if (note) {
+            note.classList.toggle("is-visible", hasInvalid);
+          }
+        }
+
+        /*
+          The 'invalid' event is fired by the browser's
+          constraint validation system before an invalid
+          form can be submitted.
+
+          It does not submit or intercept a valid form.
+        */
+
+        form.addEventListener(
+          "invalid",
+          function (event) {
+            if (!fields.includes(event.target)) {
+              return;
+            }
+
+            updateField(event.target);
+
+            if (note) {
+              note.classList.add("is-visible");
+            }
+          },
+          true
+        );
+
+        fields.forEach(function (field) {
+          field.addEventListener("input", function () {
+            /*
+              Only clear prior validation errors as the
+              visitor corrects them.
+            */
+
+            if (field.hasAttribute("aria-invalid")) {
+              updateField(field);
+              updateNote();
+            }
+          });
+
+          field.addEventListener("blur", function () {
+            if (field.value.length > 0) {
+              updateField(field);
+              updateNote();
+            }
+          });
+        });
+
+        /*
+          The host controls the result message.
+
+          If a successful result is present, personalize
+          the visible confirmation with the first name.
+          No request is sent by JavaScript.
+        */
+
+        var resultMessage = form.querySelector(
+          "[data-hh-form-msg]"
+        );
+
+        function personalizeSuccess() {
+          if (!resultMessage) return;
+
+          if (
+            resultMessage.getAttribute("data-state") !== "success"
+          ) {
+            return;
+          }
+
+          var nameField = form.querySelector(
+            'input[name="name"]'
+          );
+
+          var firstName = "";
+
+          if (nameField && nameField.value.trim()) {
+            firstName = nameField.value
+              .trim()
+              .split(/\s+/)[0]
+              .replace(/[<>&"'`]/g, "");
+          }
+
+          var greeting = firstName
+            ? "Thanks, " + firstName + "."
+            : "Thanks for reaching out.";
+
+          resultMessage.textContent =
+            greeting +
+            " We will be in touch within one business day.";
+        }
+
+        personalizeSuccess();
+
+        /*
+          The form service may inject a result after page
+          initialization. Observe only the result element.
+        */
+
+        if (
+          resultMessage &&
+          "MutationObserver" in window
+        ) {
+          var resultObserver = new MutationObserver(
+            function (records) {
+              var stateChanged = records.some(function (record) {
+                return record.type === "attributes" &&
+                  record.attributeName === "data-state";
+              });
+
+              if (stateChanged) {
+                personalizeSuccess();
+              }
+            }
+          );
+
+          resultObserver.observe(resultMessage, {
+            attributes: true,
+            attributeFilter: ["data-state"]
+          });
+        }
+      }
+
+      /* =====================================================
+         REDUCED MOTION CHANGES
+         ===================================================== */
+
+      function handleMotionChange(event) {
+        reducedMotion = event.matches;
+
+        if (reducedMotion) {
+          removeIntroGate();
+
+          if (video) {
+            video.pause();
+          }
+
+          var revealElements = document.querySelectorAll(
+            ".reveal"
+          );
+
+          revealElements.forEach(function (element) {
+            element.classList.add("is-revealed");
+          });
+
+          root.classList.remove("reveal-ready");
+        } else {
+          initializeVideo();
+        }
+      }
+
+      if (typeof motionQuery.addEventListener === "function") {
+        motionQuery.addEventListener(
+          "change",
+          handleMotionChange
+        );
+      } else if (typeof motionQuery.addListener === "function") {
+        motionQuery.addListener(handleMotionChange);
+      }
+
+      /* =====================================================
+         PREVENT STICKY NAV FROM RECEIVING FOCUS WHILE HIDDEN
+         ===================================================== */
+
+      function initializeMiniNav() {
+        if (!miniNav) return;
+
+        updateStickyNav();
+        updateScrollSpy();
+
+        window.addEventListener(
+          "scroll",
+          onScroll,
+          { passive: true }
+        );
+
+        window.addEventListener(
+          "resize",
+          function () {
+            updateStickyNav();
+            updateScrollSpy();
+          },
+          { passive: true }
+        );
+      }
+
+      /* =====================================================
+         OPTIONAL VIDEO VISIBILITY MANAGEMENT
+         ===================================================== */
+
+      function initializeVideoVisibility() {
+        if (!video || !("IntersectionObserver" in window)) {
+          return;
+        }
+
+        var videoObserver = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (!motionAllowed()) {
+                video.pause();
+                return;
+              }
+
+              if (entry.isIntersecting) {
+                var playback = video.play();
+
+                if (
+                  playback &&
+                  typeof playback.catch === "function"
+                ) {
+                  playback.catch(function () {});
+                }
+              } else {
+                video.pause();
+              }
+            });
+          },
+          {
+            threshold: 0
+          }
+        );
+
+        videoObserver.observe(hero);
+      }
+
+      /* =====================================================
+         INITIALIZATION
+         ===================================================== */
+
+      function init() {
+        initializeVideo();
+        initializeEntrance();
+
+        initializeMiniNav();
+        initializeReveal();
+        initializeFAQ();
+        initializeFormValidation();
+        initializeVideoVisibility();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener(
+          "DOMContentLoaded",
+          init,
+          { once: true }
+        );
+      } else {
+        init();
+      }
+
+    })();
+  </script>
+
+</body>
+</html>

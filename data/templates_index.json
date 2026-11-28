@@ -354,7 +354,7 @@
     "title": "Futuristic Dark Landing",
     "category": "Technology",
     "description": "A sleek, dark-themed landing page template with interactive flame pointer and modern navigation.",
-    "badge": "Pro",
+    "badge": "Free",
     "tags": [
       "dark",
       "interactive",
@@ -362,5 +362,70 @@
       "technology"
     ],
     "file": "futuristic-dark-landing.html"
+  },
+  "elegant-event-planner": {
+    "slug": "elegant-event-planner",
+    "title": "Elegant Event Planner",
+    "category": "Events",
+    "description": "A warm, story-led one-page site for event planners and design studios.",
+    "badge": "Free",
+    "tags": [
+      "responsive",
+      "elegant",
+      "event-planning"
+    ],
+    "file": "elegant-event-planner.html"
+  },
+  "conversational-platform-landing": {
+    "slug": "conversational-platform-landing",
+    "title": "Customer Conversation Platform",
+    "category": "Technology",
+    "description": "A dark, blue-accented landing page for a customer conversation platform.",
+    "badge": "Free",
+    "tags": [
+      "responsive",
+      "conversational",
+      "automated"
+    ],
+    "file": "conversational-platform-landing.html"
+  },
+  "security-portfolio-template": {
+    "slug": "security-portfolio-template",
+    "title": "Security Portfolio Template",
+    "category": "Portfolio",
+    "description": "A dark, type-led security portfolio with a working lab built into the page.",
+    "badge": "Free",
+    "tags": [
+      "security",
+      "interactive",
+      "minimal"
+    ],
+    "file": "security-portfolio-template.html"
+  },
+  "ai-website-course-landing-nigeria": {
+    "slug": "ai-website-course-landing-nigeria",
+    "title": "AI Website Course Landing",
+    "category": "Education",
+    "description": "A warm course landing page for first-time website builders in Nigeria.",
+    "badge": "Free",
+    "tags": [
+      "educational",
+      "responsive",
+      "course"
+    ],
+    "file": "ai-website-course-landing-nigeria.html"
+  },
+  "full-stack-designer-portfolio": {
+    "slug": "full-stack-designer-portfolio",
+    "title": "Full-Stack Designer Portfolio",
+    "category": "Portfolio",
+    "description": "A dark, expressive portfolio for designers who blend brand, interface and product work.",
+    "badge": "Free",
+    "tags": [
+      "responsive",
+      "creative",
+      "portfolio"
+    ],
+    "file": "full-stack-designer-portfolio.html"
   }
 }

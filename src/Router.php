@@ -1410,7 +1410,30 @@ class Router {
                 return;
             }
             header('Content-Type: text/html; charset=utf-8');
-            echo $template['html'];
+            $html = $template['html'];
+            if (isset($_GET['thumb'])) {
+                $html = preg_replace('/<script\b[^>]*>[^<]*(?:<(?!\/script\b)[^<]*)*<\/script\s*>/i', '', $html) ?? $html;
+                $html = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
+            }
+            echo $html;
+            return;
+        }
+
+        // 6c-2. Template Detail Page: GET /templates/{slug}
+        if (count($parts) === 2 && $parts[0] === 'templates' && $method === 'GET') {
+            $templateSlug = $parts[1];
+            $template = Templates::get($templateSlug);
+            if (!$template) {
+                http_response_code(404);
+                render_view('404', ['title' => 'Template Not Found — PageDock']);
+                return;
+            }
+            render_view('template_detail', [
+                'template' => $template,
+                'meta' => Templates::extractMetadata($template),
+                'related' => Templates::getRelated($templateSlug, 3),
+                'title' => $template['title'] . ' — HTML Template — PageDock'
+            ]);
             return;
         }
 
@@ -1418,9 +1441,11 @@ class Router {
         if ($path === 'templates') {
             $allTemplates = Templates::getAll();
             $categories = Templates::getCategories();
+            $categoryCounts = Templates::getCategoryCounts();
             render_view('templates', [
                 'templates' => $allTemplates,
                 'categories' => $categories,
+                'categoryCounts' => $categoryCounts,
                 'title' => 'HTML Website Templates — PageDock'
             ]);
             return;

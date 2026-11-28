@@ -439,32 +439,115 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 7. Template Gallery Interactivity
-    const templateCards = document.querySelectorAll('.template-card');
+    const templatesGrid = document.getElementById('templates-grid');
+    const templateCards = Array.from(document.querySelectorAll('#templates-grid .template-card'));
     const catPills = document.querySelectorAll('.cat-pill');
+    const sortSelect = document.getElementById('template-sort');
     const searchInput = document.getElementById('template-search');
     const countIndicator = document.getElementById('template-visible-count');
+    const emptyState = document.getElementById('templates-empty-state');
+    const resetFiltersBtn = document.getElementById('btn-reset-template-filters');
     const templateModal = document.getElementById('template-modal');
     const modalIframe = document.getElementById('modal-preview-iframe');
     const modalTitle = document.getElementById('modal-template-title');
     const modalUseBtn = document.getElementById('modal-use-btn');
+    const modalCopyLinkBtn = document.getElementById('modal-copy-link-btn');
+    const modalCopyHtmlBtn = document.getElementById('modal-copy-html-btn');
+    const modalDownloadBtn = document.getElementById('modal-download-btn');
     const closeTemplateModalBtn = document.getElementById('close-template-modal');
     const modalViewportBtns = document.querySelectorAll('.m-viewport-btn');
 
     let currentCat = 'all';
     let currentQuery = '';
+    let currentSort = 'default';
+    let activeModalSlug = '';
 
-    function filterTemplates() {
+    // Scale any .card-thumb-iframe or .detail-scaled-iframe to fit its container cleanly
+    function scalePreviewIframes() {
+        document.querySelectorAll('.card-thumb-viewport').forEach(box => {
+            const iframe = box.querySelector('.card-thumb-iframe');
+            if (!iframe) return;
+            const w = box.clientWidth;
+            if (w > 0) {
+                iframe.style.transform = `scale(${(w / 1280).toFixed(4)})`;
+            }
+        });
+        document.querySelectorAll('.detail-iframe-box').forEach(box => {
+            const iframe = box.querySelector('.detail-scaled-iframe');
+            if (!iframe) return;
+            const baseW = parseFloat(iframe.getAttribute('data-base-width') || '1280');
+            const w = box.clientWidth;
+            if (w > 0 && baseW > 0) {
+                const scale = w / baseW;
+                iframe.style.transform = `scale(${scale.toFixed(4)})`;
+                box.style.height = `${Math.round(800 * scale)}px`;
+            }
+        });
+    }
+
+    // Lazy-load card preview iframes as they scroll into view
+    const thumbIframes = document.querySelectorAll('.card-thumb-iframe[data-src]');
+    if (thumbIframes.length > 0) {
+        scalePreviewIframes();
+        window.addEventListener('resize', scalePreviewIframes);
+
+        if ('IntersectionObserver' in window) {
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    const iframe = entry.target;
+                    const src = iframe.getAttribute('data-src');
+                    if (src && !iframe.getAttribute('src')) {
+                        iframe.setAttribute('src', src);
+                        iframe.addEventListener('load', () => iframe.classList.add('loaded'), { once: true });
+                    }
+                    io.unobserve(iframe);
+                });
+            }, { rootMargin: '250px 0px' });
+            thumbIframes.forEach(el => io.observe(el));
+        } else {
+            thumbIframes.forEach(iframe => {
+                iframe.setAttribute('src', iframe.getAttribute('data-src'));
+                iframe.classList.add('loaded');
+            });
+        }
+    } else if (document.querySelector('.detail-scaled-iframe')) {
+        scalePreviewIframes();
+        window.addEventListener('resize', scalePreviewIframes);
+    }
+
+    function syncFilterUrl() {
+        if (!templatesGrid || window.location.pathname !== '/templates') return;
+        const params = new URLSearchParams();
+        if (currentCat !== 'all') params.set('cat', currentCat);
+        if (currentQuery !== '') params.set('q', currentQuery);
+        if (currentSort !== 'default') params.set('sort', currentSort);
+        const qs = params.toString();
+        const nextUrl = qs ? `/templates?${qs}` : '/templates';
+        window.history.replaceState(null, '', nextUrl + (window.location.hash || ''));
+    }
+
+    function filterTemplates(updateUrl = true) {
+        if (!templatesGrid) return;
         let visibleCount = 0;
 
-        templateCards.forEach(card => {
+        const sorted = [...templateCards].sort((a, b) => {
+            if (currentSort === 'az') {
+                return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '');
+            }
+            return Number(a.getAttribute('data-index') || 0) - Number(b.getAttribute('data-index') || 0);
+        });
+
+        sorted.forEach(card => {
+            templatesGrid.appendChild(card);
             const cardCat = card.getAttribute('data-category') || '';
             const cardTitle = card.getAttribute('data-title') || '';
             const cardTags = card.getAttribute('data-tags') || '';
 
             const matchesCat = (currentCat === 'all' || cardCat === currentCat);
-            const matchesQuery = (currentQuery === '' || 
-                                  cardTitle.includes(currentQuery) || 
-                                  cardCat.includes(currentQuery) || 
+            const matchesQuery = (currentQuery === '' ||
+                                  cardTitle.includes(currentQuery) ||
+                                  cardCat.includes(currentQuery) ||
                                   cardTags.includes(currentQuery));
 
             if (matchesCat && matchesQuery) {
@@ -475,12 +558,32 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        if (countIndicator) {
-            countIndicator.textContent = visibleCount;
+        if (countIndicator) countIndicator.textContent = visibleCount;
+        if (emptyState) emptyState.classList.toggle('hidden', visibleCount > 0);
+        if (updateUrl) syncFilterUrl();
+        scalePreviewIframes();
+    }
+
+    // Initialize filters from URL query params on /templates
+    if (templatesGrid) {
+        const initParams = new URLSearchParams(window.location.search);
+        if (initParams.get('cat')) {
+            currentCat = initParams.get('cat').toLowerCase();
+            catPills.forEach(p => p.classList.toggle('active', (p.getAttribute('data-cat') || 'all') === currentCat));
+        }
+        if (initParams.get('q') && searchInput) {
+            currentQuery = initParams.get('q').trim().toLowerCase();
+            searchInput.value = initParams.get('q');
+        }
+        if (initParams.get('sort') && sortSelect) {
+            currentSort = initParams.get('sort');
+            sortSelect.value = currentSort;
+        }
+        if (currentCat !== 'all' || currentQuery !== '' || currentSort !== 'default') {
+            filterTemplates(false);
         }
     }
 
-    // Category pills
     catPills.forEach(pill => {
         pill.addEventListener('click', () => {
             catPills.forEach(p => p.classList.remove('active'));
@@ -490,7 +593,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Real-time search
+    if (sortSelect) {
+        sortSelect.addEventListener('change', (e) => {
+            currentSort = e.target.value || 'default';
+            filterTemplates();
+        });
+    }
+
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
             currentQuery = e.target.value.trim().toLowerCase();
@@ -498,14 +607,34 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    if (resetFiltersBtn) {
+        resetFiltersBtn.addEventListener('click', () => {
+            currentCat = 'all';
+            currentQuery = '';
+            currentSort = 'default';
+            catPills.forEach(p => p.classList.toggle('active', p.getAttribute('data-cat') === 'all'));
+            if (searchInput) searchInput.value = '';
+            if (sortSelect) sortSelect.value = 'default';
+            filterTemplates();
+        });
+    }
+
     // Live Preview Modal
     function openPreviewModal(slug, title) {
-        if (!templateModal || !modalIframe) return;
-        modalTitle.textContent = title || 'Template Preview';
+        if (!templateModal || !modalIframe || !slug) return;
+        activeModalSlug = slug;
+        if (modalTitle) modalTitle.textContent = title || 'Template Preview';
         modalIframe.src = `/templates/${slug}/preview`;
         if (modalUseBtn) modalUseBtn.setAttribute('data-slug', slug);
+        if (modalDownloadBtn) {
+            modalDownloadBtn.href = `/templates/${slug}/preview`;
+            modalDownloadBtn.setAttribute('download', `${slug}.html`);
+        }
         templateModal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
+        if (window.location.hash !== '#preview') {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search + '#preview');
+        }
     }
 
     function closePreviewModal() {
@@ -513,45 +642,100 @@ document.addEventListener('DOMContentLoaded', () => {
         templateModal.classList.add('hidden');
         if (modalIframe) modalIframe.src = 'about:blank';
         document.body.style.overflow = '';
+        if (window.location.hash === '#preview') {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
     }
 
-    // Event delegation on #templates-grid for preview & use clicks
-    const templatesGrid = document.getElementById('templates-grid');
+    // Support opening preview modal directly via #preview on /templates/{slug}#preview
+    if (window.location.hash === '#preview' && window.location.pathname.startsWith('/templates/')) {
+        const parts = window.location.pathname.split('/').filter(Boolean);
+        if (parts.length === 2) {
+            openPreviewModal(parts[1], modalTitle ? modalTitle.textContent : parts[1], modalTier ? modalTier.textContent : 'Preview');
+        }
+    }
+
+    // Global delegation for Use Template, Preview Modal, and Tag filtering
+    document.addEventListener('click', (e) => {
+        const tagBtn = e.target.closest('button.t-tag[data-tag]');
+        if (tagBtn && searchInput && templatesGrid) {
+            e.preventDefault();
+            const tag = tagBtn.getAttribute('data-tag') || '';
+            currentQuery = tag;
+            searchInput.value = tag;
+            filterTemplates();
+            return;
+        }
+
+        const useBtn = e.target.closest('.use-template-btn');
+        if (useBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            useTemplate(useBtn.getAttribute('data-slug'), useBtn);
+            return;
+        }
+
+        const previewTrigger = e.target.closest('.preview-modal-btn, .preview-trigger-area');
+        if (previewTrigger) {
+            e.preventDefault();
+            const slug = previewTrigger.getAttribute('data-slug');
+            const title = previewTrigger.getAttribute('data-title');
+            const tier = previewTrigger.getAttribute('data-tier');
+            if (slug) openPreviewModal(slug, title, tier);
+        }
+    });
+
     if (templatesGrid) {
-        templatesGrid.addEventListener('click', (e) => {
-            // 1. Check if Use Template button was clicked
-            const useBtn = e.target.closest('.use-template-btn');
-            if (useBtn) {
-                e.preventDefault();
-                e.stopPropagation();
-                const slug = useBtn.getAttribute('data-slug');
-                useTemplate(slug, useBtn);
-                return;
-            }
-
-            // 2. Check if preview button or card preview box was clicked
-            const previewTrigger = e.target.closest('.preview-modal-btn, .preview-trigger-area');
-            if (previewTrigger) {
-                e.preventDefault();
-                const slug = previewTrigger.getAttribute('data-slug');
-                const title = previewTrigger.getAttribute('data-title');
-                if (slug) openPreviewModal(slug, title);
-                return;
-            }
-        });
-
         templatesGrid.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 const trigger = e.target.closest('.preview-trigger-area');
                 if (trigger) {
                     e.preventDefault();
-                    openPreviewModal(trigger.getAttribute('data-slug'), trigger.getAttribute('data-title'));
+                    openPreviewModal(trigger.getAttribute('data-slug'), trigger.getAttribute('data-title'), trigger.getAttribute('data-tier'));
                 }
             }
         });
     }
 
-    // Modal close controls
+    async function copyTemplateHtml(slug, btn) {
+        if (!slug || !btn) return;
+        const orig = btn.textContent;
+        btn.textContent = 'Copying...';
+        try {
+            const res = await fetch(`/templates/${slug}/preview`);
+            const html = await res.text();
+            await navigator.clipboard.writeText(html);
+            btn.textContent = 'Copied!';
+        } catch (err) {
+            btn.textContent = 'Failed';
+        }
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+    }
+
+    if (modalCopyLinkBtn) {
+        modalCopyLinkBtn.addEventListener('click', async () => {
+            if (!activeModalSlug) return;
+            const url = `${window.location.origin}/templates/${activeModalSlug}#preview`;
+            const orig = modalCopyLinkBtn.textContent;
+            try {
+                await navigator.clipboard.writeText(url);
+                modalCopyLinkBtn.textContent = 'Copied!';
+            } catch (err) {
+                modalCopyLinkBtn.textContent = 'Failed';
+            }
+            setTimeout(() => { modalCopyLinkBtn.textContent = orig; }, 1600);
+        });
+    }
+
+    if (modalCopyHtmlBtn) {
+        modalCopyHtmlBtn.addEventListener('click', () => copyTemplateHtml(activeModalSlug, modalCopyHtmlBtn));
+    }
+
+    const detailCopyHtmlBtn = document.getElementById('detail-copy-html-btn');
+    if (detailCopyHtmlBtn) {
+        detailCopyHtmlBtn.addEventListener('click', () => copyTemplateHtml(detailCopyHtmlBtn.getAttribute('data-slug'), detailCopyHtmlBtn));
+    }
+
     if (closeTemplateModalBtn) {
         closeTemplateModalBtn.addEventListener('click', closePreviewModal);
     }
@@ -568,7 +752,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Viewport switchers in preview modal
     modalViewportBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             modalViewportBtns.forEach(b => b.classList.remove('active'));
