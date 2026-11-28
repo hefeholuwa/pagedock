@@ -251,6 +251,19 @@ class Database {
         );
         CREATE INDEX IF NOT EXISTS idx_site_data_lookup ON site_data_records(site_id, collection, created_at);
 
+        CREATE TABLE IF NOT EXISTS site_data_collections (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            collection_name TEXT NOT NULL,
+            fields_json TEXT NOT NULL DEFAULT '[]',
+            read_rule TEXT NOT NULL DEFAULT 'private',
+            add_rule TEXT NOT NULL DEFAULT 'public',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(site_id, collection_name),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        );
+
         CREATE TABLE IF NOT EXISTS site_keys (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             site_id INTEGER NOT NULL,
@@ -687,6 +700,43 @@ class Database {
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             INDEX idx_site_data_lookup (site_id, collection, created_at),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+        CREATE TABLE IF NOT EXISTS site_data_collections (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            site_id INT NOT NULL,
+            collection_name VARCHAR(64) NOT NULL,
+            fields_json MEDIUMTEXT NOT NULL,
+            read_rule VARCHAR(16) NOT NULL DEFAULT 'private',
+            add_rule VARCHAR(16) NOT NULL DEFAULT 'public',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_site_data_collection (site_id, collection_name),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+        CREATE TABLE IF NOT EXISTS site_keys (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            site_id INT NOT NULL,
+            key_name VARCHAR(64) NOT NULL,
+            key_value TEXT NOT NULL,
+            is_secret TINYINT(1) DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_site_key (site_id, key_name),
+            FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+        CREATE TABLE IF NOT EXISTS site_secure_calls (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            site_id INT NOT NULL,
+            call_name VARCHAR(64) NOT NULL,
+            target_url TEXT NOT NULL,
+            method VARCHAR(10) DEFAULT 'POST',
+            headers_json TEXT,
+            body_template TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_site_call (site_id, call_name),
             FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         ";

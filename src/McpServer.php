@@ -421,19 +421,60 @@ class McpServer {
                 'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true],
             ],
             [
+                'name' => 'list_site_keys',
+                'title' => 'List Site Keys',
+                'description' => 'List saved keys for a site. Returns public key values and masked metadata only; secret values are never returned.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                    ],
+                    'required' => ['slug'],
+                ],
+                'annotations' => ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
                 'name' => 'set_site_key',
                 'title' => 'Set Site Key',
-                'description' => 'Store an encrypted/masked API key ({{key:NAME}}) for use in server-proxied Secure Calls on a site.',
+                'description' => 'Store an encrypted secret or public API key ({{key:NAME}}) for use in pages or server-proxied Secure Calls.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
                         'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
                         'key_name' => ['type' => 'string', 'description' => 'Key name (e.g. RESEND_API_KEY)'],
                         'key_value' => ['type' => 'string', 'description' => 'Key value'],
+                        'is_secret' => ['type' => 'boolean', 'description' => 'Whether this key must remain encrypted/secret (auto-detected if omitted)'],
                     ],
                     'required' => ['slug', 'key_name', 'key_value'],
                 ],
                 'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'remove_site_key',
+                'title' => 'Remove Site Key',
+                'description' => 'Delete a saved site key (refused if an active Secure Call references it).',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                        'key_name' => ['type' => 'string', 'description' => 'Key name to remove'],
+                    ],
+                    'required' => ['slug', 'key_name'],
+                ],
+                'annotations' => ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'list_secure_calls',
+                'title' => 'List Secure Calls',
+                'description' => 'List configured server-proxied Secure Call endpoints (/ __pd/call/{call_name}) for a site.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                    ],
+                    'required' => ['slug'],
+                ],
+                'annotations' => ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
             ],
             [
                 'name' => 'set_secure_call',
@@ -449,6 +490,36 @@ class McpServer {
                         'headers' => ['type' => 'object', 'description' => 'Optional headers map (supports {{key:NAME}})'],
                     ],
                     'required' => ['slug', 'call_name', 'target_url'],
+                ],
+                'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'list_site_data_collections',
+                'title' => 'List Site Data Collections',
+                'description' => 'List a site\'s data collection schemas, field definitions, and read/add rules (never returns record contents).',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                    ],
+                    'required' => ['slug'],
+                ],
+                'annotations' => ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'set_site_collection',
+                'title' => 'Configure Site Data Collection',
+                'description' => 'Create or update a per-site data collection schema and read/add permission rules (/__pd/data/{collection}).',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Unique site slug identifier'],
+                        'collection' => ['type' => 'string', 'description' => 'Collection name (e.g. waitlist, guestbook, products)'],
+                        'fields' => ['type' => 'array', 'description' => 'Array of {name, type (text|long_text|number|boolean|email|url|date), required}'],
+                        'read_rule' => ['type' => 'string', 'description' => '"public" (anyone) or "private" (team only)'],
+                        'add_rule' => ['type' => 'string', 'description' => '"public" (site visitors) or "private" (team only)'],
+                    ],
+                    'required' => ['slug', 'collection'],
                 ],
                 'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
             ],
@@ -679,14 +750,38 @@ class McpServer {
                     return self::toolOk($res);
                 }
 
+                case 'list_site_keys': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    $keys = SecretsManager::listKeys((int)$site['id'], true);
+                    return self::toolOk(['success' => true, 'slug' => $slug, 'keys' => $keys]);
+                }
+
                 case 'set_site_key': {
                     $slug = trim((string)($args['slug'] ?? ''));
                     $site = self::requireManagedSite($slug);
-                    $res = SecretsManager::setKey((int)$site['id'], (string)($args['key_name'] ?? ''), (string)($args['key_value'] ?? ''), true);
+                    $isSecret = array_key_exists('is_secret', $args) ? (bool)$args['is_secret'] : null;
+                    $res = SecretsManager::setKey((int)$site['id'], (string)($args['key_name'] ?? ''), (string)($args['key_value'] ?? ''), $isSecret);
                     if (empty($res['success'])) {
                         return self::toolError($res['error'] ?? 'Failed to set site key.');
                     }
                     return self::toolOk($res);
+                }
+
+                case 'remove_site_key': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    $res = SecretsManager::deleteKey((int)$site['id'], (string)($args['key_name'] ?? ''));
+                    if (empty($res['success'])) {
+                        return self::toolError($res['error'] ?? 'Failed to remove site key.');
+                    }
+                    return self::toolOk($res);
+                }
+
+                case 'list_secure_calls': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    return self::toolOk(['success' => true, 'slug' => $slug, 'calls' => SecretsManager::listCalls((int)$site['id'])]);
                 }
 
                 case 'set_secure_call': {
@@ -695,6 +790,28 @@ class McpServer {
                     $res = SecretsManager::setCall((int)$site['id'], $args);
                     if (empty($res['success'])) {
                         return self::toolError($res['error'] ?? 'Failed to set secure call.');
+                    }
+                    return self::toolOk($res);
+                }
+
+                case 'list_site_data_collections': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    return self::toolOk(['success' => true, 'slug' => $slug, 'collections' => SiteData::getCollectionsSummary((int)$site['id'])]);
+                }
+
+                case 'set_site_collection': {
+                    $slug = trim((string)($args['slug'] ?? ''));
+                    $site = self::requireManagedSite($slug);
+                    $res = SiteData::setCollectionSchema(
+                        (int)$site['id'],
+                        (string)($args['collection'] ?? ''),
+                        is_array($args['fields'] ?? null) ? $args['fields'] : [],
+                        (string)($args['read_rule'] ?? 'private'),
+                        (string)($args['add_rule'] ?? 'public')
+                    );
+                    if (empty($res['success'])) {
+                        return self::toolError($res['error'] ?? 'Failed to configure collection.');
                     }
                     return self::toolOk($res);
                 }

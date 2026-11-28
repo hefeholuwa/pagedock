@@ -252,10 +252,31 @@ class Router {
                     json_response(['success' => false, 'ok' => false, 'error' => 'Could not determine target site.'], 404);
                     return;
                 }
-                $limit = (int)($_GET['limit'] ?? 50);
+                $schema = SiteData::getCollectionSchema((int)$site['id'], $collection);
+                if ($schema && ($schema['read_rule'] ?? 'private') === 'private') {
+                    json_response(['success' => false, 'ok' => false, 'error' => 'Collection not found or private.'], 404);
+                    return;
+                }
+                $limit = max(1, min(100, (int)($_GET['limit'] ?? 50)));
                 $offset = (int)($_GET['offset'] ?? 0);
-                $records = SiteData::listRecords((int)$site['id'], $collection, $limit, $offset);
-                json_response(['success' => true, 'ok' => true, 'collection' => SiteData::sanitizeCollection($collection), 'records' => $records]);
+                $cursor = isset($_GET['cursor']) ? (int)$_GET['cursor'] : null;
+                $order = (string)($_GET['order'] ?? 'desc');
+                $filters = $_GET;
+                unset($filters['_site'], $filters['limit'], $filters['offset'], $filters['cursor'], $filters['order']);
+                $records = SiteData::listRecords((int)$site['id'], $collection, $limit + 1, $offset, $cursor, $order, $filters);
+                $next = null;
+                if (count($records) > $limit) {
+                    array_pop($records);
+                    $last = end($records);
+                    $next = $last ? $last['id'] : null;
+                }
+                json_response([
+                    'success' => true,
+                    'ok' => true,
+                    'collection' => SiteData::sanitizeCollection($collection),
+                    'records' => $records,
+                    'next' => $next,
+                ]);
                 return;
             }
             if ($method === 'POST') {
@@ -270,7 +291,7 @@ class Router {
                     json_response(['success' => false, 'ok' => false, 'error' => 'Could not determine target site.'], 404);
                     return;
                 }
-                $res = SiteData::createRecord((int)$site['id'], $collection, $data);
+                $res = SiteData::createRecord((int)$site['id'], $collection, $data, false);
                 json_response($res, $res['status_code'] ?? 200);
                 return;
             }
@@ -548,10 +569,37 @@ class Router {
             }
 
             if ($resource === 'data') {
+                if (($parts[4] ?? '') === 'export' && $method === 'GET') {
+                    $col = SiteData::sanitizeCollection((string)($_GET['collection'] ?? ''));
+                    if ($col === '') {
+                        json_response(['success' => false, 'error' => 'Collection name required.'], 400);
+                        return;
+                    }
+                    header('Content-Type: text/csv; charset=utf-8');
+                    header('Content-Disposition: attachment; filename="' . $col . '-export.csv"');
+                    echo SiteData::exportCsv($siteId, $col);
+                    return;
+                }
+                if (($parts[4] ?? '') === 'schema' && $method === 'POST') {
+                    $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                    $res = SiteData::setCollectionSchema(
+                        $siteId,
+                        (string)($payload['collection'] ?? ''),
+                        is_array($payload['fields'] ?? null) ? $payload['fields'] : [],
+                        (string)($payload['read_rule'] ?? 'private'),
+                        (string)($payload['add_rule'] ?? 'public')
+                    );
+                    json_response($res, ($res['success'] ?? false) ? 200 : 400);
+                    return;
+                }
                 if ($method === 'GET') {
                     $col = (string)($_GET['collection'] ?? '');
                     if ($col !== '') {
-                        json_response(['success' => true, 'records' => SiteData::listRecords($siteId, $col)]);
+                        json_response([
+                            'success' => true,
+                            'schema' => SiteData::getCollectionSchema($siteId, $col),
+                            'records' => SiteData::listRecords($siteId, $col),
+                        ]);
                     } else {
                         json_response(['success' => true, 'collections' => SiteData::getCollectionsSummary($siteId)]);
                     }
@@ -559,6 +607,14 @@ class Router {
                 }
                 if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
                     json_response(['success' => SiteData::deleteRecord((int)$parts[4], $siteId)]);
+                    return;
+                }
+                if ($method === 'POST') {
+                    $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+                    $col = (string)($payload['collection'] ?? '');
+                    $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+                    $res = SiteData::createRecord($siteId, $col, $data, true);
+                    json_response($res, $res['status_code'] ?? 200);
                     return;
                 }
             }
@@ -586,12 +642,14 @@ class Router {
                     return;
                 }
                 if (isset($parts[4]) && ($parts[5] ?? '') === 'delete' && $method === 'POST') {
-                    json_response(['success' => SecretsManager::deleteKey($siteId, $parts[4])]);
+                    $res = SecretsManager::deleteKey($siteId, $parts[4]);
+                    json_response($res, ($res['success'] ?? false) ? 200 : 400);
                     return;
                 }
                 if ($method === 'POST') {
                     $payload = json_decode(file_get_contents('php://input'), true) ?: $_POST;
-                    $res = SecretsManager::setKey($siteId, (string)($payload['key_name'] ?? ''), (string)($payload['key_value'] ?? ''), !isset($payload['is_secret']) || !empty($payload['is_secret']));
+                    $isSecret = array_key_exists('is_secret', $payload) ? !empty($payload['is_secret']) : null;
+                    $res = SecretsManager::setKey($siteId, (string)($payload['key_name'] ?? ''), (string)($payload['key_value'] ?? ''), $isSecret);
                     json_response($res, $res['success'] ? 200 : 400);
                     return;
                 }
@@ -2943,6 +3001,10 @@ class Router {
                     });
                 })();
                 </script>';
+            }
+
+            if (class_exists('SecretsManager')) {
+                $content = SecretsManager::injectPublicKeys((int)$site['id'], $content);
             }
 
             $injectedPayload = $formScript . $commerceScript . $consentScript . $badge . $analyticsBeacon;

@@ -289,6 +289,54 @@ export class PageDockClient {
       ...opts,
     });
   }
+
+  async listKeys(slug, options = {}) {
+    return this._request(`/api/sites/${encodeURIComponent(slug)}/keys`, { method: 'GET', ...options });
+  }
+
+  async setKey(slug, keyName, keyValue, isSecret, options = {}) {
+    const body = { key_name: keyName, key_value: keyValue };
+    if (typeof isSecret === 'boolean') body.is_secret = isSecret;
+    return this._request(`/api/sites/${encodeURIComponent(slug)}/keys`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      ...options,
+    });
+  }
+
+  async deleteKey(slug, keyName, options = {}) {
+    return this._request(`/api/sites/${encodeURIComponent(slug)}/keys/${encodeURIComponent(keyName)}/delete`, {
+      method: 'POST',
+      ...options,
+    });
+  }
+
+  async listCalls(slug, options = {}) {
+    return this._request(`/api/sites/${encodeURIComponent(slug)}/calls`, { method: 'GET', ...options });
+  }
+
+  async setCall(slug, payload, options = {}) {
+    return this._request(`/api/sites/${encodeURIComponent(slug)}/calls`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      ...options,
+    });
+  }
+
+  async listDataCollections(slug, options = {}) {
+    return this._request(`/api/sites/${encodeURIComponent(slug)}/data`, { method: 'GET', ...options });
+  }
+
+  async setDataCollection(slug, payload, options = {}) {
+    return this._request(`/api/sites/${encodeURIComponent(slug)}/data/schema`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      ...options,
+    });
+  }
 }
 
 export default PageDockClient;

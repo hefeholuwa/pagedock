@@ -93,7 +93,7 @@ function parseArgs(args) {
         } else if (arg.startsWith('--server=')) {
             opts.server = arg.split('=')[1];
         } else if (!arg.startsWith('-')) {
-            if (['deploy', 'pull', 'rollback'].includes(arg)) {
+            if (['deploy', 'pull', 'rollback', 'keys', 'collections', 'calls'].includes(arg) && opts.command === 'deploy' && !opts.targetPath) {
                 opts.command = arg;
             } else if (!opts.targetPath) {
                 opts.targetPath = arg;
@@ -433,6 +433,99 @@ async function handleImportUrl(opts) {
     }
 }
 
+// Helpers for Keys, Collections, and Secure Calls
+async function apiJsonRequest(opts, apiPath, method = 'GET', bodyObj = null) {
+    const token = process.env.PAGEDOCK_TOKEN || '';
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (bodyObj !== null) headers['Content-Type'] = 'application/json';
+    const url = `${opts.server.replace(/\/+$/, '')}${apiPath}`;
+    return sendRequest(url, {
+        method,
+        headers,
+        body: bodyObj !== null ? JSON.stringify(bodyObj) : undefined
+    });
+}
+
+async function handleKeys(opts) {
+    const sub = opts.targetPath || 'list';
+    if (sub === 'set') {
+        const [slug, keyName, keyValue] = opts.extra;
+        if (!slug || !keyName || keyValue === undefined) {
+            console.error('Usage: pagedock keys set <slug> <KEY_NAME> <VALUE>');
+            process.exit(1);
+        }
+        const res = await apiJsonRequest(opts, `/api/sites/${encodeURIComponent(slug)}/keys`, 'POST', { key_name: keyName, key_value: keyValue });
+        console.log(JSON.stringify(res.json || res.text, null, 2));
+        return;
+    }
+    if (sub === 'rm' || sub === 'delete') {
+        const [slug, keyName] = opts.extra;
+        if (!slug || !keyName) {
+            console.error('Usage: pagedock keys rm <slug> <KEY_NAME>');
+            process.exit(1);
+        }
+        const res = await apiJsonRequest(opts, `/api/sites/${encodeURIComponent(slug)}/keys/${encodeURIComponent(keyName)}/delete`, 'POST', {});
+        console.log(JSON.stringify(res.json || res.text, null, 2));
+        return;
+    }
+    const slug = opts.slug || (sub !== 'list' ? sub : opts.extra[0]);
+    if (!slug) {
+        console.error('Usage: pagedock keys <slug>');
+        process.exit(1);
+    }
+    const res = await apiJsonRequest(opts, `/api/sites/${encodeURIComponent(slug)}/keys`, 'GET');
+    console.log(JSON.stringify(res.json || res.text, null, 2));
+}
+
+async function handleCollections(opts) {
+    const sub = opts.targetPath || 'list';
+    if (sub === 'set') {
+        const [slug, collection, ...rest] = opts.extra;
+        if (!slug || !collection) {
+            console.error('Usage: pagedock collections set <slug> <collection> [read:public|private] [add:public|private]');
+            process.exit(1);
+        }
+        let read_rule = 'private';
+        let add_rule = 'public';
+        for (const r of rest) {
+            if (r.startsWith('read:')) read_rule = r.slice(5);
+            if (r.startsWith('add:')) add_rule = r.slice(4);
+        }
+        const res = await apiJsonRequest(opts, `/api/sites/${encodeURIComponent(slug)}/data/schema`, 'POST', { collection, read_rule, add_rule });
+        console.log(JSON.stringify(res.json || res.text, null, 2));
+        return;
+    }
+    const slug = opts.slug || (sub !== 'list' ? sub : opts.extra[0]);
+    if (!slug) {
+        console.error('Usage: pagedock collections <slug>');
+        process.exit(1);
+    }
+    const res = await apiJsonRequest(opts, `/api/sites/${encodeURIComponent(slug)}/data`, 'GET');
+    console.log(JSON.stringify(res.json || res.text, null, 2));
+}
+
+async function handleCalls(opts) {
+    const sub = opts.targetPath || 'list';
+    if (sub === 'set') {
+        const [slug, call_name, target_url, method = 'POST'] = opts.extra;
+        if (!slug || !call_name || !target_url) {
+            console.error('Usage: pagedock calls set <slug> <call_name> <target_url> [METHOD]');
+            process.exit(1);
+        }
+        const res = await apiJsonRequest(opts, `/api/sites/${encodeURIComponent(slug)}/calls`, 'POST', { call_name, target_url, method });
+        console.log(JSON.stringify(res.json || res.text, null, 2));
+        return;
+    }
+    const slug = opts.slug || (sub !== 'list' ? sub : opts.extra[0]);
+    if (!slug) {
+        console.error('Usage: pagedock calls <slug>');
+        process.exit(1);
+    }
+    const res = await apiJsonRequest(opts, `/api/sites/${encodeURIComponent(slug)}/calls`, 'GET');
+    console.log(JSON.stringify(res.json || res.text, null, 2));
+}
+
 // CLI Entrypoint
 const args = process.argv.slice(2);
 const opts = parseArgs(args);
@@ -449,6 +542,15 @@ switch (opts.command) {
         break;
     case 'rollback':
         await handleRollback(opts);
+        break;
+    case 'keys':
+        await handleKeys(opts);
+        break;
+    case 'collections':
+        await handleCollections(opts);
+        break;
+    case 'calls':
+        await handleCalls(opts);
         break;
     case 'unpublish':
         await handlePublishToggle(opts, false);

@@ -6,6 +6,7 @@ import { registerPatchTools } from './tools/patch.js';
 import { registerVersionTools } from './tools/versions.js';
 import { registerAnalyticsTools } from './tools/analytics.js';
 import { registerFormTools } from './tools/forms.js';
+import { registerDataTools } from './tools/data.js';
 
 /**
  * Creates and initializes a PageDock McpServer instance
@@ -47,6 +48,9 @@ export function createMcpServer(options = {}) {
   // Register form lead capture tools (list_form_submissions)
   registerFormTools(server, client);
 
+  // Register Collections & Encrypted Keys / Secure Calls tools
+  registerDataTools(server, client);
+
   return server;
 }
 
@@ -59,5 +63,6 @@ export {
   registerVersionTools,
   registerAnalyticsTools,
   registerFormTools,
+  registerDataTools,
 };
 

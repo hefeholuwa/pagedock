@@ -111,12 +111,12 @@ async function testStdioProtocol() {
 
             assert.equal(
               msg.result.tools.length,
-              10,
-              `Expected exactly 10 registered tools, got ${msg.result.tools.length}`
+              17,
+              `Expected exactly 17 registered tools, got ${msg.result.tools.length}`
             );
 
             toolsReceived = true;
-            console.log('PASS: All 10 tools present in tools/list response');
+            console.log('PASS: All 17 tools present in tools/list response');
 
             // Send tools/call request (id = 3) to verify end-to-end tool execution over stdio
             const callToolRequest = JSON.stringify({
