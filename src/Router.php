@@ -121,7 +121,7 @@ class Router {
 
         // 0d. Layer 3b Safety Net: If a stray root-relative asset request arrives at /{asset} with an /s/{slug} Referer
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        if ($ext && in_array($ext, ['css', 'js', 'png', 'jpg', 'jpeg', 'svg', 'webp', 'gif', 'ico', 'woff', 'woff2', 'ttf', 'json', 'map'], true)) {
+        if ($ext && ($parts[0] ?? '') !== 's' && in_array($ext, ['css', 'js', 'png', 'jpg', 'jpeg', 'svg', 'webp', 'gif', 'ico', 'woff', 'woff2', 'ttf', 'json', 'map'], true)) {
             $publicCandidate = realpath(PUBLIC_DIR . '/' . $path);
             if (!$publicCandidate || !is_file($publicCandidate)) {
                 $referer = $_SERVER['HTTP_REFERER'] ?? '';
