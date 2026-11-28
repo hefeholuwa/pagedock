@@ -1323,4 +1323,32 @@ function closeMcpToolsModal() {
 function revokeApiTokenFromCard(tokenId) {
     revokeApiToken(tokenId);
 }
+
+['fast-upload-form', 'fast-paste-form'].forEach(function(formId) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = form.querySelector('button[type="submit"]');
+        const label = btn ? btn.querySelector('span') : null;
+        const origText = label ? label.textContent : (btn ? btn.textContent : '');
+        if (btn) btn.disabled = true;
+        if (label) label.textContent = 'Publishing...';
+
+        try {
+            const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+            const data = await res.json();
+            if (data && data.success && data.slug) {
+                window.location.href = `<?= url('editor/') ?>${encodeURIComponent(data.slug)}`;
+                return;
+            }
+            alert((data && data.error) || 'Could not publish site.');
+        } catch (err) {
+            alert('Network error publishing site.');
+        } finally {
+            if (btn) btn.disabled = false;
+            if (label) label.textContent = origText;
+        }
+    });
+});
 </script>
