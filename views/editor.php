@@ -65,9 +65,9 @@ $claimToken = $site['claim_token'];
             height: 56px;
             background: var(--studio-surface);
             border-bottom: 1px solid var(--studio-border);
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
+            display: flex;
             align-items: center;
+            justify-content: space-between;
             padding: 0 14px;
             gap: 10px;
             flex-shrink: 0;
@@ -77,6 +77,7 @@ $claimToken = $site['claim_token'];
             display: flex;
             align-items: center;
             gap: 8px;
+            flex: 1 1 auto;
             min-width: 0;
         }
         .studio-nav-center {
@@ -84,13 +85,14 @@ $claimToken = $site['claim_token'];
             align-items: center;
             justify-content: center;
             gap: 8px;
+            flex-shrink: 0;
         }
         .studio-nav-right {
             display: flex;
             align-items: center;
             justify-content: flex-end;
             gap: 6px;
-            min-width: 0;
+            flex-shrink: 0;
         }
         .studio-back-btn {
             display: inline-flex;
@@ -1349,11 +1351,43 @@ $claimToken = $site['claim_token'];
         }
 
         /* 9. Tablet & Mobile Workspace Optimization */
-        @media (max-width: 1120px) {
+        @media (max-width: 1520px) {
+            .toolbar-pill-btn span.hide-tablet { display: none; }
+        }
+
+        @media (max-width: 1200px) {
             .site-meta-slug { display: none; }
             .site-meta-badge { max-width: 180px; }
             .preview-dim-badge { display: none; }
-            .toolbar-pill-btn span.hide-tablet { display: none; }
+        }
+
+        @media (max-width: 1024px) {
+            .studio-back-btn span { display: none; }
+            .studio-back-btn { padding: 6px 9px; }
+            .site-meta-badge {
+                padding: 0;
+                border: none;
+                background: transparent;
+                max-width: none;
+            }
+            .site-meta-title { display: none; }
+            #btn-media-modal,
+            #btn-history-modal,
+            #btn-shortcuts-modal {
+                display: none;
+            }
+            .tools-mobile-section {
+                display: block;
+                border-bottom: 1px solid var(--studio-border);
+                margin-bottom: 6px;
+                padding-bottom: 6px;
+            }
+        }
+
+        @media (max-width: 960px) {
+            .btn-open-site span { display: none; }
+            .btn-open-site { padding: 6px 9px; }
+            #edit-mode-label { display: none; }
         }
 
         @media (max-width: 768px) {
