@@ -734,7 +734,7 @@ $detectAiClient = function(string $tokenName, string $prefix): array {
         </div>
 
         <div class="modal-tab-content" id="modal-tab-paste" style="display:none;">
-            <form action="<?= url('api/upload-paste') ?>" method="POST" id="fast-paste-form">
+            <form action="<?= url('api/paste') ?>" method="POST" id="fast-paste-form">
                 <div class="modal-paste-area">
                     <label for="paste-html-textarea" class="modal-field-label">Paste Your HTML Page</label>
                     <textarea name="html" id="paste-html-textarea" placeholder="<!DOCTYPE html>&#10;<html>&#10;<head><title>My Business Page</title></head>&#10;<body>&#10;  <h1>Welcome</h1>&#10;</body>&#10;</html>" class="modal-textarea" rows="8" required></textarea>

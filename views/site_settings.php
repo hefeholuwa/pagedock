@@ -95,17 +95,25 @@
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
         <div class="submission-card" style="padding:22px; min-width:0;">
             <h3 style="margin:0 0 6px; font-size:16px;">Site Keys (<code>{{key:NAME}}</code>)</h3>
-            <p class="text-muted" style="font-size:13px; margin:0 0 14px;">Store API keys securely on the server for use in Secure Calls.</p>
+            <p class="text-muted" style="font-size:13px; margin:0 0 14px;">Store public keys (injected into HTML) or encrypted secrets (server-only for Secure Calls).</p>
             <form id="add-key-form" style="display:grid; gap:8px; margin-bottom:14px;">
                 <input type="text" name="key_name" placeholder="Key Name (e.g. RESEND_API_KEY)" required style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
-                <input type="password" name="key_value" placeholder="Secret Value" required style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <input type="password" name="key_value" placeholder="Key Value" required style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <select name="is_secret" aria-label="Key Visibility" style="width:100%; min-width:0; box-sizing:border-box; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                    <option value="1">Secret (AES-256-GCM Encrypted, server-only)</option>
+                    <option value="0">Public (Injected via {{key:NAME}})</option>
+                </select>
                 <button type="submit" class="btn-secondary btn-sm" style="justify-self:start;">Save Key</button>
             </form>
             <?php if (!empty($keys)): ?>
                 <div style="display:grid; gap:8px;">
                     <?php foreach ($keys as $k): ?>
-                        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">
-                            <span><code><?= htmlspecialchars($k['key_name']) ?></code> &middot; <?= htmlspecialchars($k['key_value_masked'] ?? ($k['key_value'] ?? '')) ?></span>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">
+                            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                <code><?= htmlspecialchars($k['key_name']) ?></code>
+                                <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:var(--bg-2); color:var(--fg-muted); margin:0 4px;"><?= !empty($k['is_secret']) ? 'Secret' : 'Public' ?></span>
+                                &middot; <?= htmlspecialchars($k['key_value_masked'] ?? ($k['key_value'] ?? '')) ?>
+                            </span>
                             <button type="button" class="btn-icon danger delete-key-btn" data-name="<?= htmlspecialchars($k['key_name']) ?>">Delete</button>
                         </div>
                     <?php endforeach; ?>
@@ -226,7 +234,7 @@ document.addEventListener('DOMContentLoaded', function() {
         btn.addEventListener('click', function() {
             fetch('/api/sites/' + encodeURIComponent(slug) + '/keys/' + encodeURIComponent(btn.getAttribute('data-name')) + '/delete', { method: 'POST' })
                 .then(function(r) { return r.json(); })
-                .then(function(d) { if (d.success) window.location.reload(); });
+                .then(function(d) { if (d.success) window.location.reload(); else alert(d.error || 'Failed to delete key'); });
         });
     });
 

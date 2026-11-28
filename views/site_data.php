@@ -10,9 +10,29 @@
             <h1><?= htmlspecialchars($site['title'] ?: 'Untitled Site') ?> &mdash; Site Data</h1>
             <p class="text-muted">Persistent JSON collections stored via <code>GET/POST /__pd/data/{collection}</code> for <a href="<?= url('s/' . $site['slug']) ?>" target="_blank" class="accent-text"><?= url('s/' . $site['slug']) ?> &rarr;</a></p>
         </div>
-        <div class="inbox-header-actions">
+        <div class="inbox-header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <?php if ($activeCol !== ''): ?>
+                <a href="<?= url('api/sites/' . $site['slug'] . '/data/export?collection=' . urlencode($activeCol)) ?>" class="btn-secondary btn-sm">Export CSV</a>
+            <?php endif; ?>
             <a href="<?= url('s/' . $site['slug']) ?>" target="_blank" class="btn-secondary btn-sm">View Live Site</a>
         </div>
+    </div>
+
+    <div class="submission-card" style="padding:18px 20px; margin-bottom:20px;">
+        <h3 style="margin:0 0 6px; font-size:15px;">Configure Collection Rules</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">Control who can read records via <code>GET /__pd/data/{collection}</code> and who can add via <code>POST</code>.</p>
+        <form id="collection-schema-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" name="collection" value="<?= htmlspecialchars($activeCol ?: 'guestbook') ?>" placeholder="Collection name (e.g. waitlist)" required style="flex:1; min-width:160px; padding:8px 12px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+            <select name="read_rule" aria-label="Read permission" style="padding:8px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <option value="private">Read: Team Only (Private)</option>
+                <option value="public">Read: Anyone (Public)</option>
+            </select>
+            <select name="add_rule" aria-label="Add permission" style="padding:8px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--fg);">
+                <option value="public">Add: Visitors (Public)</option>
+                <option value="private">Add: Team Only (Private)</option>
+            </select>
+            <button type="submit" class="btn-secondary btn-sm">Save Collection</button>
+        </form>
     </div>
 
     <div class="inbox-stats-row">
@@ -83,6 +103,26 @@ const res = await fetch('/__pd/data/bookings').then(r =&gt; r.json());</pre>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var slug = <?= json_encode($site['slug']) ?>;
+    var schemaForm = document.getElementById('collection-schema-form');
+    if (schemaForm) {
+        schemaForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var fd = new FormData(schemaForm);
+            fetch('/api/sites/' + encodeURIComponent(slug) + '/data/schema', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    collection: fd.get('collection'),
+                    read_rule: fd.get('read_rule'),
+                    add_rule: fd.get('add_rule')
+                })
+            }).then(function(r) { return r.json(); })
+              .then(function(d) {
+                  if (d.success) window.location.href = '/dashboard/data/' + encodeURIComponent(slug) + '?collection=' + encodeURIComponent(d.collection);
+                  else alert(d.error || 'Failed to save collection');
+              });
+        });
+    }
     document.querySelectorAll('.delete-data-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
             if (!confirm('Delete this record?')) return;
