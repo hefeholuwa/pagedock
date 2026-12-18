@@ -834,10 +834,12 @@ class Router {
 
         // 5. API Update Site HTML / Files: POST /api/editor/{slug}
         if (!empty($parts) && $parts[0] === 'api' && ($parts[1] ?? '') === 'editor') {
-            if (!self::requireAuthJson()) return;
+            if (($parts[3] ?? '') === 'ai' && !self::requireAuthJson()) return;
             $slug = $parts[2] ?? null;
             $site = $slug ? SiteManager::getSite($slug) : null;
-            if (!$site || !SiteManager::canManage($site)) {
+            $canManage = $site && SiteManager::canManage($site);
+            if (!$canManage && !self::requireAuthJson()) return;
+            if (!$site || !$canManage) {
                 json_response(['success' => false, 'error' => 'Unauthorized'], 403);
                 return;
             }
